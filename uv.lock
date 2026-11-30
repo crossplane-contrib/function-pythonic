@@ -262,7 +262,7 @@ provides-extras = ["packages", "pip-install"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "grpcio-tools", specifier = "==1.85.4" },
+    { name = "grpcio-tools", specifier = "==1.86.0" },
     { name = "kopf", specifier = "==1.45.2" },
     { name = "mypy-protobuf", specifier = ">=5.1.0" },
     { name = "pip", specifier = "==26.3" },
@@ -357,25 +357,24 @@ wheels = [
 
 [[package]]
 name = "grpcio-tools"
-version = "1.85.4"
+version = "1.86.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "grpcio" },
     { name = "protobuf" },
-    { name = "setuptools" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/41/09/ae0608d2a45add37c4a16cfbdab50dcb32b28aed21988bc6e433b414df31/grpcio_tools-1.85.4.tar.gz", hash = "sha256:85a46eb8b59c208138c36a936a7407b27d466130053ed35957b39f13a939f24b", size = 6650086, upload-time = "2026-11-24T10:10:21.259Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/c2/2e/49ac4627d1c5f9c2d0cc4ad0e6ea0dabd45ec26854157efbddc5b0a4e9de/grpcio_tools-1.86.0.tar.gz", hash = "sha256:2f02a2256a659558f76dd04217a810669683d1565f4704d2694599a3a6a23464", size = 6582957, upload-time = "2026-11-30T12:22:52.346Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/77/db5ef9617dd4c429484fc2591e1a2b1322e649d5b8622d1fb71246cba96a/grpcio_tools-1.85.4-cp315-cp315-linux_armv7l.whl", hash = "sha256:a0fae17e3117b3e7f0d7204fbc0c122c5b9a43018c2734aaad8cfb925b2f309e", size = 2707886, upload-time = "2026-11-24T10:10:00.751Z" },
-    { url = "https://files.pythonhosted.org/packages/cc/6b/0ec3a567e8d4ad7bda82db23548efe9a263a52a61b8f4e361c436969343b/grpcio_tools-1.85.4-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:c34302238746ba4ed00f60b93452ffddabab4f85fc3df24988003fdb030d0b1b", size = 5984302, upload-time = "2026-11-24T10:10:02.913Z" },
-    { url = "https://files.pythonhosted.org/packages/d9/c4/99239256319462c32e234faf5cafcb7d75355343d3b9ef1d09a18b86fa3e/grpcio_tools-1.85.4-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:8920eb8e99c3b8719f016b53970974b32615e6114ed2cc3c98d1465feb85915d", size = 2750747, upload-time = "2026-11-24T10:10:05.252Z" },
-    { url = "https://files.pythonhosted.org/packages/ee/06/f794949708d7884b396befce477874c9b8025dc7a5d0c3ac2f0d3efda3aa/grpcio_tools-1.85.4-cp315-cp315-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:af7675bc1bef7ac39608a4506a17f2b70328ed58593c254bdb62da17c464b40e", size = 2954778, upload-time = "2026-11-24T10:10:07.24Z" },
-    { url = "https://files.pythonhosted.org/packages/37/98/a1efed2157dfc9773d48ca2ef11b00feaa474736f02ac27f6c9ae66366f1/grpcio_tools-1.85.4-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:3e544b0dd894cd69fe9ae3175756192dd4e1ba250cd8e18a9655a53a02784c2f", size = 2798118, upload-time = "2026-11-24T10:10:09.063Z" },
-    { url = "https://files.pythonhosted.org/packages/3f/77/5215c2fd0d1dd1668fa56cc3738bd324995ff7ce8f7b00a27e948edf9d11/grpcio_tools-1.85.4-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:c30846ad4b45a66a1b463b247faebc666705134bfa90709aa9a3f99dcd94ea41", size = 3262159, upload-time = "2026-11-24T10:10:10.692Z" },
-    { url = "https://files.pythonhosted.org/packages/aa/d6/97a3e48c9b31b62ff95e7845cedbe132bfa189f80c4319de735c5d29545e/grpcio_tools-1.85.4-cp315-cp315-musllinux_1_2_i686.whl", hash = "sha256:5952b45d075234171cfeeb6a699790e5b99a6a3c8c2ce13ddd701aa4c622f8d0", size = 3729052, upload-time = "2026-11-24T10:10:13.296Z" },
-    { url = "https://files.pythonhosted.org/packages/a9/56/96ac7aaf216413b3bc3015d3b0cf9494187275ad5eea908afdbe3b3789de/grpcio_tools-1.85.4-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:d6683e191ca9fe9a6a74e67645013b0b6a9f01f8f14ae3ad5ce43e55e689fd57", size = 3463047, upload-time = "2026-11-24T10:10:15.164Z" },
-    { url = "https://files.pythonhosted.org/packages/1e/70/4af963e754a8336ae46f6a1d97db5154074eec0bf14fbf7315103b4c5d66/grpcio_tools-1.85.4-cp315-cp315-win32.whl", hash = "sha256:e95a964d543caea7df5c0c512c38bb6b0ff145b8a7ad6736e05077ca422c7ad2", size = 1067471, upload-time = "2026-11-24T10:10:16.851Z" },
-    { url = "https://files.pythonhosted.org/packages/cc/41/c1d8416560c1f9eec642a782af574a138e621fddc40365f57f0ef156f668/grpcio_tools-1.85.4-cp315-cp315-win_amd64.whl", hash = "sha256:8c33bd16e2976372d0baa362976187510489194a29463f2c7d14f2e356fde506", size = 1247467, upload-time = "2026-11-24T10:10:18.518Z" },
+    { url = "https://files.pythonhosted.org/packages/57/c2/15b13fc7ec591f173f7704a1ccd50a82d3740862e40b8b7faec89a2112e9/grpcio_tools-1.86.0-cp315-cp315-linux_armv7l.whl", hash = "sha256:197b7e3f277ed274867dd7ecac116c32991c1c35e95ea219dd030f521ef6ddbc", size = 2707648, upload-time = "2026-11-30T12:22:31.743Z" },
+    { url = "https://files.pythonhosted.org/packages/67/cb/540644756a0da14819d148f48d733cc56963967d0c02685d94cf6569ff80/grpcio_tools-1.86.0-cp315-cp315-macosx_10_15_universal2.whl", hash = "sha256:0b4f87ddfd63ddc63fb03660cbf16d1d055c8c2dd9a3219282839d95a0aa954c", size = 5983585, upload-time = "2026-11-30T12:22:33.947Z" },
+    { url = "https://files.pythonhosted.org/packages/ff/23/e28c31cb73b8c081b189a6683d86ccb447cc1b8fc9433a8c1748a4f7566c/grpcio_tools-1.86.0-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:860c7ed1e340f784fdf4ca3a8789ff485fc7fee5eb3f26ecaaa3a339d72d3492", size = 2750763, upload-time = "2026-11-30T12:22:35.807Z" },
+    { url = "https://files.pythonhosted.org/packages/f4/cb/3516109faf0243b0e070b85395287dcaa0f5c2da71a33dbb8869b172984a/grpcio_tools-1.86.0-cp315-cp315-manylinux2014_i686.manylinux_2_17_i686.whl", hash = "sha256:be986ae9ebd1f688f0e5ab780bb953df2d137b4f54f65decc417928c9a4d369d", size = 2954624, upload-time = "2026-11-30T12:22:37.572Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/4e/c96fd8800302c2cacfaabbd24caa3ee51f932de76eecdf06699fb28ba9f5/grpcio_tools-1.86.0-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:d027c109864ac57c06f552e526c3e50414206ea2fb0939aa904d1d0c4c0699fa", size = 2798058, upload-time = "2026-11-30T12:22:39.564Z" },
+    { url = "https://files.pythonhosted.org/packages/6c/23/5e720080e7054640a18047658fcadb6080e8ad5ab103ad76ff730d18944b/grpcio_tools-1.86.0-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:42bd10c70c14cd25bb83c92e0425415a60482a69969a7dea51f259e91692c1af", size = 3262131, upload-time = "2026-11-30T12:22:41.55Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/0c/79e3ed0bafd12d599d3ffc94d1a43503e95eb48448eafacc4e33fa2b53d8/grpcio_tools-1.86.0-cp315-cp315-musllinux_1_2_i686.whl", hash = "sha256:3609d1988c88cf18d563725018a9021a4c31023668167cf2b1ed8933abeca64c", size = 3728552, upload-time = "2026-11-30T12:22:43.635Z" },
+    { url = "https://files.pythonhosted.org/packages/38/9a/7d91b106f8e86acc7c2fe747f8370399daf660ce8e78b6f73b8961382d48/grpcio_tools-1.86.0-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:94d353df1aab28749433dab2c80942a5b2ebea989df95cf893d1e33bbafc30e0", size = 3462911, upload-time = "2026-11-30T12:22:45.448Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/cd/9ec5f08b57d75e530d2dc7dc6231821ab9354f9afad8a4942fc869595be7/grpcio_tools-1.86.0-cp315-cp315-win32.whl", hash = "sha256:da41dff2d774d18f95d46f1c9e935ff42088a3a2e2ce405cf741cbaec7264f6d", size = 1066801, upload-time = "2026-11-30T12:22:47.319Z" },
+    { url = "https://files.pythonhosted.org/packages/db/8b/394603301b0ffffaec24fca47f1f8e69e47f5014d12494f699db11e7d21a/grpcio_tools-1.86.0-cp315-cp315-win_amd64.whl", hash = "sha256:5389cf1df0f703ee4b906bb8c59416f42444554d0b99741189af9db2a3a41714", size = 1246958, upload-time = "2026-11-30T12:22:49.741Z" },
 ]
 
 [[package]]
@@ -848,15 +847,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/0a/e8/1e186578076aff7a80735f625005fde678412ab609cd323ed182eb7d6b87/ruff-0.17.1-py3-none-win32.whl", hash = "sha256:1de0030a8aa78c65c5fecb84b2e5c390ac684c0452875a02afc7c083d49a496a", size = 9895093, upload-time = "2026-10-15T15:23:10.582Z" },
     { url = "https://files.pythonhosted.org/packages/6a/2e/da3d9589bae8e8b58f3a48bd5bc0b980232fb14a83bf02c3be7660f87c1b/ruff-0.17.1-py3-none-win_amd64.whl", hash = "sha256:5df76f16580fab58d0f6c98a3ac254a4abceb7b2489b8b678335869cff77b3d7", size = 10097955, upload-time = "2026-10-15T15:23:13.309Z" },
     { url = "https://files.pythonhosted.org/packages/df/c9/0f2a4dea06a5e12c1191ee3d96b1e1233797d0d5e18f97a2b909a95a9836/ruff-0.17.1-py3-none-win_arm64.whl", hash = "sha256:42400b9a6ff8515ff27796f07f92e0195be011c86e81e381606f58ea5502fef4", size = 9853542, upload-time = "2026-10-15T15:23:16.05Z" },
-]
-
-[[package]]
-name = "setuptools"
-version = "84.0.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/6d/44/f5da03a8ef95d369145c5bb53050e7877c9f3d312e128605fd9504829143/setuptools-84.0.0.tar.gz", hash = "sha256:f4695c21257f0d9b537ec2692c941d02ee143b7cc1276941349a546573b2ef73", size = 1168449, upload-time = "2026-08-08T18:27:58.365Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/9c/c510029fc6ef33a6275cd2c5d3cecd6613dfd6aa401d57c54f1c18852ccf/setuptools-84.0.0-py3-none-any.whl", hash = "sha256:51a52592b3b99e102b609654876bd65f19f999935166d1352678931132b0c670", size = 818216, upload-time = "2026-08-08T18:27:56.719Z" },
 ]
 
 [[package]]
