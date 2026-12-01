@@ -258,7 +258,9 @@ class FunctionRunner(grpcv1.FunctionRunnerServiceServicer):
                     r.matchLabels[key] = value
                 if r != step.requireds[name]:
                     step.requireds[name] = r
-                    requireds.append(name)
+                    # Crossplane 2.4+ seeds required resources from the last reconcile
+                    if name not in composite.request.required_resources:
+                        requireds.append(name)
         return requireds
 
     def process_usages(self, composite: BaseComposite) -> None:
