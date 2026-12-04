@@ -80,4 +80,3 @@ response:
                   name: my-awesome-dev-bucket-bucket
                 data:
                   bucket: random-bucket-id
-  conditions: null
