@@ -16,7 +16,7 @@ class KubernetesClusterComposite(BaseComposite):
         aks.spec.forProvider.resourceGroupNameRef.name = self.spec.resourceGroupName
         aks.spec.forProvider.identity.type = "SystemAssigned"
 
-        if self.spec.defaultNodePool.autoScaling.enabled:
+        if self.spec.defaultNodePool.autoScaling.enabled == True:
             aks.spec.forProvider.defaultNodePool.autoScalingEnabled = True
             aks.spec.forProvider.defaultNodePool.minCount = (
                 self.spec.defaultNodePool.autoScaling.minCount
