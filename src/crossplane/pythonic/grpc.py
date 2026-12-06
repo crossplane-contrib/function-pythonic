@@ -118,7 +118,9 @@ class Command(command.Command):
     async def run(self) -> None:
         grpc.aio.init_grpc_aio()
         grpc_runner = function.FunctionRunner(
-            self.args.render_unknowns, self.args.crossplane_v1
+            self.args.render_unknowns,
+            self.args.crossplane_v1,
+            self.args.usages_replay_deletion,
         )
         grpc_server = grpc.aio.server()
         grpcv1.add_FunctionRunnerServiceServicer_to_server(grpc_runner, grpc_server)

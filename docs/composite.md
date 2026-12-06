@@ -91,7 +91,8 @@ Initialization behavior:
   - `self.environment` (`apiextensions.crossplane.io/environment`)
   - `self.requireds`
   - `self.resources`
-  - defaults: `autoReady=True`, `usages=False`, `unknownsFatal=False`
+  - defaults: `autoReady=True`, `usages=False`, `unknownsFatal=False`,
+    `usagesReplayDeletion` from `--usages-replay-deletion` (default `True`)
 - Binds composite-focused shortcuts:
   - `self.observed`, `self.desired`, `self.apiVersion`, `self.kind`,
     `self.metadata`, `self.spec`, `self.status`
@@ -136,7 +137,7 @@ Construction binds:
 - `observed` = `request.observed.resources[name].resource`
 - `desired` = `response.desired.resources[name].resource`
 - `conditions`, `connection`
-- toggles: `autoReady`, `usages`, `unknownsFatal` (default `None`, inherit from composite)
+- toggles: `autoReady`, `usages`, `usagesReplayDeletion`, `unknownsFatal` (default `None`, inherit from composite)
 
 ### `Resource(...)` call semantics
 

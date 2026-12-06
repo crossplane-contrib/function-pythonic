@@ -10,7 +10,7 @@ import typing
 import grpc
 from google.protobuf.struct_pb2 import Struct
 
-from crossplane.pythonic.composite import BaseComposite
+from crossplane.pythonic.composite import BaseComposite, RequiredResource, Resource
 
 from .. import pythonic
 from . import protobuf
@@ -23,10 +23,16 @@ logger = logging.getLogger(__name__)
 class FunctionRunner(grpcv1.FunctionRunnerServiceServicer):
     """A FunctionRunner handles gRPC RunFunctionRequests."""
 
-    def __init__(self, renderUnknowns: bool = False, crossplane_v1: bool = False):
+    def __init__(
+        self,
+        renderUnknowns: bool = False,
+        crossplane_v1: bool = False,
+        usagesReplayDeletion: bool = True,
+    ):
         """Create a new FunctionRunner."""
         self.renderUnknowns: bool = renderUnknowns
         self.crossplane_v1: bool = crossplane_v1
+        self.usagesReplayDeletion: bool = usagesReplayDeletion
         self.clazzes: dict[str, type[pythonic.BaseComposite]] = {}
 
     def invalidate_module(self, module: str) -> None:
@@ -161,7 +167,9 @@ class FunctionRunner(grpcv1.FunctionRunnerServiceServicer):
                 logger = logging.getLogger(f"operation.{composite}")
 
         try:
-            composite: BaseComposite = clazz(self.crossplane_v1, request, logger)
+            composite: BaseComposite = clazz(
+                self.crossplane_v1, request, logger, self.usagesReplayDeletion
+            )
         except Exception as e:  # noqa: BLE001
             return self.fatal(request, logger, "Instantiate", e)
 
@@ -311,80 +319,71 @@ class FunctionRunner(grpcv1.FunctionRunnerServiceServicer):
                             requireds[key].append(
                                 f"{'.'.join(destination.split('.')[5:])} = {'.'.join(name[5:])}"
                             )
+                    replayDeletion = resource.usagesReplayDeletion
+                    if replayDeletion is None:
+                        replayDeletion = composite.usagesReplayDeletion
                     for name, dependencies in resources.items():
                         source = composite.resources[name]
-                        name: list[str] = [str(resource.name), str(source.kind)]
-                        if source.metadata.namespace:
-                            name.append(str(source.metadata.namespace))
-                        name.append(str(source.observed.metadata.name))
-                        usage = composite.resources["_".join(name)](apiVersion, "Usage")
-                        usage.spec.reason = "\n".join(dependencies)
-                        usage.spec.replayDeletion = True
-                        usage.spec.by.apiVersion = resource.apiVersion
-                        usage.spec.by.kind = resource.kind
-                        usage.spec.by.resourceRef.name = resource.observed.metadata.name
-                        usage.spec.of.apiVersion = source.apiVersion
-                        usage.spec.of.kind = source.kind
-                        usage.spec.of.resourceRef.name = source.observed.metadata.name
-                        if not self.crossplane_v1:
-                            if composite.metadata.namespace:
-                                if (
-                                    source.metadata.namespace
-                                    and source.metadata.namespace
-                                    != composite.metadata.namespace
-                                ):
-                                    usage.spec.of.resourceRef.namespace = (
-                                        source.metadata.namespace
-                                    )
-                            elif resource.metadata.namespace:
-                                usage.metadata.namespace = resource.metadata.namespace
-                                if (
-                                    source.metadata.namespace
-                                    and source.metadata.namespace
-                                    != resource.metadata.namespace
-                                ):
-                                    usage.spec.of.resourceRef.namespace = (
-                                        source.metadata.namespace
-                                    )
-                            else:
-                                usage.kind = "ClusterUsage"
+                        self.create_usage(
+                            composite,
+                            apiVersion,
+                            resource,
+                            source,
+                            source.observed.metadata.name,
+                            dependencies,
+                            replayDeletion,
+                        )
                     for key, dependencies in requireds.items():
                         source = composite.requireds[key[0]][key[1]]
-                        name: list[str] = [str(resource.name), str(source.kind)]
-                        if source.metadata.namespace:
-                            name.append(str(source.metadata.namespace))
-                        name.append(str(source.metadata.name))
-                        usage = composite.resources["_".join(name)](apiVersion, "Usage")
-                        usage.spec.reason = "\n".join(dependencies)
-                        usage.spec.replayDeletion = True
-                        usage.spec.by.apiVersion = resource.apiVersion
-                        usage.spec.by.kind = resource.kind
-                        usage.spec.by.resourceRef.name = resource.observed.metadata.name
-                        usage.spec.of.apiVersion = source.apiVersion
-                        usage.spec.of.kind = source.kind
-                        usage.spec.of.resourceRef.name = source.observed.metadata.name
-                        if not self.crossplane_v1:
-                            if composite.metadata.namespace:
-                                if (
-                                    source.metadata.namespace
-                                    and source.metadata.namespace
-                                    != composite.metadata.namespace
-                                ):
-                                    usage.spec.of.resourceRef.namespace = (
-                                        source.metadata.namespace
-                                    )
-                            elif resource.metadata.namespace:
-                                usage.metadata.namespace = resource.metadata.namespace
-                                if (
-                                    source.metadata.namespace
-                                    and source.metadata.namespace
-                                    != resource.metadata.namespace
-                                ):
-                                    usage.spec.of.resourceRef.namespace = (
-                                        source.metadata.namespace
-                                    )
-                            else:
-                                usage.kind = "ClusterUsage"
+                        self.create_usage(
+                            composite,
+                            apiVersion,
+                            resource,
+                            source,
+                            source.metadata.name,
+                            dependencies,
+                            replayDeletion,
+                        )
+
+    def create_usage(
+        self,
+        composite: BaseComposite,
+        apiVersion: str,
+        resource: Resource,
+        source: Resource | RequiredResource,
+        sourceName: protobuf.Value,
+        dependencies: list[str],
+        replayDeletion: bool,
+    ) -> None:
+        name: list[str] = [str(resource.name), str(source.kind)]
+        if source.metadata.namespace:
+            name.append(str(source.metadata.namespace))
+        name.append(str(sourceName))
+        usage = composite.resources["_".join(name)](apiVersion, "Usage")
+        usage.spec.reason = "\n".join(dependencies)
+        usage.spec.replayDeletion = replayDeletion
+        usage.spec.by.apiVersion = resource.apiVersion
+        usage.spec.by.kind = resource.kind
+        usage.spec.by.resourceRef.name = resource.observed.metadata.name
+        usage.spec.of.apiVersion = source.apiVersion
+        usage.spec.of.kind = source.kind
+        usage.spec.of.resourceRef.name = source.observed.metadata.name
+        if not self.crossplane_v1:
+            if composite.metadata.namespace:
+                if (
+                    source.metadata.namespace
+                    and source.metadata.namespace != composite.metadata.namespace
+                ):
+                    usage.spec.of.resourceRef.namespace = source.metadata.namespace
+            elif resource.metadata.namespace:
+                usage.metadata.namespace = resource.metadata.namespace
+                if (
+                    source.metadata.namespace
+                    and source.metadata.namespace != resource.metadata.namespace
+                ):
+                    usage.spec.of.resourceRef.namespace = source.metadata.namespace
+            else:
+                usage.kind = "ClusterUsage"
 
     def process_unknowns(self, composite: BaseComposite) -> None:
         unknownResources: list[str] = []

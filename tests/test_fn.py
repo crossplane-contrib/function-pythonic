@@ -62,9 +62,9 @@ async def test(fn_case):
     utils.map_merge(response, test.get("response", {}))
 
     result = utils.message_dict(
-        await function.FunctionRunner(False, test.get("v1", False)).RunFunction(
-            request, None
-        )
+        await function.FunctionRunner(
+            False, test.get("v1", False), test.get("usagesReplayDeletion", True)
+        ).RunFunction(request, None)
     )
 
     assert result == response

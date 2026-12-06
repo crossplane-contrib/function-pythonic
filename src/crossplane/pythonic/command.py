@@ -70,6 +70,12 @@ class Command:
             action="store_true",
             help="Enable Crossplane V1 compatibility mode",
         )
+        parser.add_argument(
+            "--usages-replay-deletion",
+            action=argparse.BooleanOptionalAction,
+            default=True,
+            help="Default replayDeletion value for generated Usages (default: %(default)s)",
+        )
 
     def __init__(self, args: argparse.Namespace | None = None) -> None:
         self.args = args if args is not None else argparse.Namespace()

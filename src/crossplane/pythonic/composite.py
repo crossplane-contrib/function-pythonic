@@ -124,6 +124,7 @@ class BaseComposite:
         crossplane_v1: bool,
         request: fnv1.RunFunctionRequest,
         logger: logging.Logger,
+        usages_replay_deletion: bool = True,
     ) -> None:
         self.crossplane_v1 = crossplane_v1
         self.request = protobuf.Message(
@@ -162,6 +163,7 @@ class BaseComposite:
         self.resources: Resources = Resources(self)
         self.autoReady: bool = True
         self.usages: bool = False
+        self.usagesReplayDeletion: bool = usages_replay_deletion
         self.unknownsFatal: bool = False
 
         observed: protobuf.Message = cast(
@@ -347,6 +349,7 @@ class Resource:
         )
         self.autoReady: bool | None = None
         self.usages: bool | None = None
+        self.usagesReplayDeletion: bool | None = None
         self.unknownsFatal: bool | None = None
 
     def __call__(

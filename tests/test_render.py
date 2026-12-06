@@ -706,6 +706,52 @@ def test_create_condition(command):
     }
 
 
+# Command.render usages replayDeletion
+
+COMPOSE_USAGES = """\
+class Composite(BaseComposite):
+    def compose(self):
+        self.usages = True
+        a = self.resources.a('Bucket', 'example.org/v1')
+        a.spec.size = 1
+        b = self.resources.b('Bucket', 'example.org/v1')
+        b.spec.source = a.status.id
+"""
+
+
+@pytest.mark.parametrize("replay_deletion", [True, False])
+@pytest.mark.asyncio
+async def test_render_usages_replay_deletion(command, replay_deletion):
+    response = await command.render(
+        xr(),
+        observed=[
+            protobuf.Value(None, None, bucket("a", "a-id")),
+            protobuf.Value(None, None, bucket("b", "b-id")),
+        ],
+        composition=composition(COMPOSE_USAGES),
+        usages_replay_deletion=replay_deletion,
+    )
+    usages = [resource for resource in response.resources if resource.kind == "Usage"]
+    assert len(usages) == 1
+    assert usages[0].spec.of.resourceRef.name == "a"
+    assert usages[0].spec.replayDeletion == replay_deletion
+
+
+@pytest.mark.parametrize(
+    "argv,expected",
+    [
+        ([], True),
+        (["--usages-replay-deletion"], True),
+        (["--no-usages-replay-deletion"], False),
+    ],
+)
+def test_usages_replay_deletion_argument(argv, expected):
+    parser = argparse.ArgumentParser()
+    render.Command.create(parser.add_subparsers())
+    args = parser.parse_args(["render", *argv, "xr.yaml", "composition.yaml"])
+    assert args.usages_replay_deletion is expected
+
+
 # Command.run against a cluster
 
 
