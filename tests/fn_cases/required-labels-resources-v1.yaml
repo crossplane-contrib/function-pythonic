@@ -9,19 +9,19 @@ request:
   extra_resources:
     bucket:
       items:
-      - resource:
-          apiVersion: s3.aws.upbound.io/v1beta1
-          kind: Bucket
-          metadata:
-            labels:
-              testing.upbound.io/example-name: bucket-notification
-            name: my-awesome-dev-bucket
-          spec:
-            forProvider:
-              region: us-west-1
-          status:
-            atProvider:
-              id: random-bucket-id
+        - resource:
+            apiVersion: s3.aws.upbound.io/v1beta1
+            kind: Bucket
+            metadata:
+              labels:
+                testing.upbound.io/example-name: bucket-notification
+              name: my-awesome-dev-bucket
+            spec:
+              forProvider:
+                region: us-west-1
+            status:
+              atProvider:
+                id: random-bucket-id
   input:
     step: pytest
     composite: |
@@ -82,4 +82,3 @@ response:
                   name: my-awesome-dev-bucket-bucket
                 data:
                   bucket: random-bucket-id
-  conditions: null

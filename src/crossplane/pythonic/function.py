@@ -240,7 +240,10 @@ class FunctionRunner(grpcv1.FunctionRunnerServiceServicer):
                 s = pythonic.Map(kind=schema.kind, apiVersion=schema.apiVersion)
                 if s != step.schemas[name]:
                     step.schemas[name] = s
-                    schemas.append(name)
+                    # Check if the schema was supplied by a bootstrap schema,
+                    # Crossplane will deal with refetching if the criteria changed.
+                    if not schema:
+                        schemas.append(name)
         return schemas
 
     def get_requireds(
@@ -258,7 +261,10 @@ class FunctionRunner(grpcv1.FunctionRunnerServiceServicer):
                     r.matchLabels[key] = value
                 if r != step.requireds[name]:
                     step.requireds[name] = r
-                    requireds.append(name)
+                    # Check if the required was supplied by a bootstrap requirement,
+                    # Crossplane will deal with refetching if the criteria changed.
+                    if not required:
+                        requireds.append(name)
         return requireds
 
     def process_usages(self, composite: BaseComposite) -> None:
