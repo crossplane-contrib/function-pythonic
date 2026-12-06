@@ -346,6 +346,33 @@ def test_scalar_equality():
     assert values.map != [1]
 
 
+def test_truthiness_is_presence():
+    values = protobuf.Map(false=False, zero=0, empty="", true=True)
+    # Truthiness means present, not true: only unknown values are falsey.
+    assert values.false
+    assert values.zero
+    assert values.empty
+    assert values.true
+    assert not values.unknown
+    # Comparisons test the value itself.
+    assert values.false == False
+    assert values.false != True
+    assert values.true == True
+    assert values.unknown != False
+    assert values.unknown != True
+
+
+def test_conversion_erases_unknowns():
+    source = protobuf.Map(status={})
+    destination = protobuf.Map()
+    # Assigning the wrapper keeps the unknown, so it is tracked as a dependency.
+    destination.spec.direct = source.status.port
+    # Converting the wrapper first yields a plain value, which is not tracked.
+    destination.spec.converted = str(source.status.port)
+    assert destination._getUnknowns == {"spec.direct": "status.port"}
+    assert destination.spec.converted == "<<UNKNOWN>>"
+
+
 def test_format():
     values = protobuf.Map(a=1, b=[True, None, "x"], c=protobuf.Unknown(), d=1.5)
     assert (

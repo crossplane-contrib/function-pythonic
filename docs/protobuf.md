@@ -117,6 +117,32 @@ Most wrappers accept or propagate `readOnly`. Mutating methods (`__setitem__`,
 - Unknown values can be assigned into structures and tracked as dependencies.
 - YAML/JSON rendering uses `<<UNKNOWN>>` markers for unknown values unless patched.
 
+## Truthiness and Conversions
+
+Truthiness of a wrapper means "the value is present", not "the value is true".
+Only unknown values are falsey; a stored `false`, `0` or `""` is truthy:
+
+| Wrapper holds | `bool()` | `int()` | `float()` | `str()` |
+| --- | --- | --- | --- | --- |
+| unknown `Value` | `False` | `0` | `0.0` | `'<<UNKNOWN>>'` |
+| `false` | `True` | `0` | `0.0` | `'false'` |
+| `0` | `True` | `0` | `0.0` | `'0'` |
+| `""` | `True` | `ValueError` | `ValueError` | `''` |
+
+Converting a wrapper to a Python value has two hazards:
+- Python semantics differ from the value's: `bool()` of a stored `false` is `True`.
+- An unknown converts to a plain value (`0`, `0.0`, `'<<UNKNOWN>>'`), which erases it.
+  Assigning the result into a resource is no longer tracked as a dependency, so the
+  resource is not withheld until its input exists, `unknownsFatal` does not apply,
+  and no Usage is generated. f-strings and arithmetic convert the same way.
+
+Therefore:
+- Assign wrappers directly; do not convert them before writing them into a resource.
+- Test boolean flags with `== True` / `== False`, not truthiness:
+  `if self.spec.enabled == True:`.
+- Use truthiness to ask whether a value is present (known), for example before a
+  computation that must convert it: `if self.spec.count: ... int(self.spec.count)`.
+
 ## Formatting and Serialization
 
 `_formatObject` supports:

@@ -43,10 +43,8 @@ ready: null
 spec:
   forProvider:
     defaultNodePool:
-      autoScalingEnabled: true
-      maxCount: 3
-      minCount: 1
       name: systempool1
+      nodeCount: 1
       vmSize: Standard_B2ms
     dnsPrefix: my-aks-cluster
     identity:
