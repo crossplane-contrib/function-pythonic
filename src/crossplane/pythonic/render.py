@@ -144,6 +144,7 @@ class Command(command.Command):
             api,
             self.args.render_unknowns,
             self.args.crossplane_v1,
+            usages_replay_deletion=self.args.usages_replay_deletion,
         )
         if not render:
             sys.exit(1)
@@ -360,6 +361,7 @@ class Command(command.Command):
         render_unknowns: bool = False,
         crossplane_v1: bool = False,
         composite_observeds: bool = False,
+        usages_replay_deletion: bool = True,
     ) -> protobuf.Value | None:
         # Create the request used when running Composition steps.
         if schemas is None:
@@ -447,7 +449,9 @@ class Command(command.Command):
         results = protobuf.List()
 
         # Create a function-pythonic function runner used to run pipeline steps.
-        runner = function.FunctionRunner(render_unknowns, crossplane_v1)
+        runner = function.FunctionRunner(
+            render_unknowns, crossplane_v1, usages_replay_deletion
+        )
         fatal = False
 
         # Process the composition pipeline steps.

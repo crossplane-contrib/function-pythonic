@@ -1,0 +1,128 @@
+usagesReplayDeletion: false
+request:
+  observed:
+    resources:
+      VPC:
+        resource:
+          metadata:
+            name: pytest-0123456
+          status:
+            atProvider:
+              vpcId: vpc-0123456789
+      SecurityGroup:
+        resource:
+          metadata:
+            name: pytest-2345678
+          status:
+            atProvider:
+              securityGroupId: sg-0123456789
+      SubnetA:
+        resource:
+          metadata:
+            name: pytest-1234567
+      SubnetB:
+        resource:
+          metadata:
+            name: pytest-3456789
+  input:
+    step: pytest
+    composite: |
+      class UsagesComposite(BaseComposite):
+        def compose(self):
+          self.usages = True
+          vpc = self.resources.VPC('VPC', 'ec2.aws.crossplane.io/v1beta1')
+          vpc.spec.forProvider.region = 'us-east-1'
+          sg = self.resources.SecurityGroup('SecurityGroup', 'ec2.aws.crossplane.io/v1beta1')
+          sg.spec.forProvider.region = 'us-east-1'
+          subnetA = self.resources.SubnetA('Subnet', 'ec2.aws.crossplane.io/v1beta1')
+          subnetA.usagesReplayDeletion = True
+          subnetA.spec.forProvider.vpcId = vpc.status.atProvider.vpcId
+          subnetA.metadata.labels.securityGroupId = sg.status.atProvider.securityGroupId
+          subnetB = self.resources.SubnetB('Subnet', 'ec2.aws.crossplane.io/v1beta1')
+          subnetB.spec.forProvider.vpcId = vpc.status.atProvider.vpcId
+
+response:
+  desired:
+    resources:
+      VPC:
+        resource:
+          apiVersion: ec2.aws.crossplane.io/v1beta1
+          kind: VPC
+          spec:
+            forProvider:
+              region: us-east-1
+      SecurityGroup:
+        resource:
+          apiVersion: ec2.aws.crossplane.io/v1beta1
+          kind: SecurityGroup
+          spec:
+            forProvider:
+              region: us-east-1
+      SubnetA:
+        resource:
+          apiVersion: ec2.aws.crossplane.io/v1beta1
+          kind: Subnet
+          metadata:
+            labels:
+              securityGroupId: sg-0123456789
+          spec:
+            forProvider:
+              vpcId: vpc-0123456789
+      SubnetB:
+        resource:
+          apiVersion: ec2.aws.crossplane.io/v1beta1
+          kind: Subnet
+          spec:
+            forProvider:
+              vpcId: vpc-0123456789
+      SubnetA_VPC_pytest-0123456:
+        resource:
+          apiVersion: protection.crossplane.io/v1beta1
+          kind: ClusterUsage
+          spec:
+            reason: spec.forProvider.vpcId = status.atProvider.vpcId
+            replayDeletion: true
+            by:
+              apiVersion: ec2.aws.crossplane.io/v1beta1
+              kind: Subnet
+              resourceRef:
+                name: pytest-1234567
+            of:
+              apiVersion: ec2.aws.crossplane.io/v1beta1
+              kind: VPC
+              resourceRef:
+                name: pytest-0123456
+      SubnetA_SecurityGroup_pytest-2345678:
+        resource:
+          apiVersion: protection.crossplane.io/v1beta1
+          kind: ClusterUsage
+          spec:
+            reason: metadata.labels.securityGroupId = status.atProvider.securityGroupId
+            replayDeletion: true
+            by:
+              apiVersion: ec2.aws.crossplane.io/v1beta1
+              kind: Subnet
+              resourceRef:
+                name: pytest-1234567
+            of:
+              apiVersion: ec2.aws.crossplane.io/v1beta1
+              kind: SecurityGroup
+              resourceRef:
+                name: pytest-2345678
+      SubnetB_VPC_pytest-0123456:
+        resource:
+          apiVersion: protection.crossplane.io/v1beta1
+          kind: ClusterUsage
+          spec:
+            reason: spec.forProvider.vpcId = status.atProvider.vpcId
+            replayDeletion: false
+            by:
+              apiVersion: ec2.aws.crossplane.io/v1beta1
+              kind: Subnet
+              resourceRef:
+                name: pytest-3456789
+            of:
+              apiVersion: ec2.aws.crossplane.io/v1beta1
+              kind: VPC
+              resourceRef:
+                name: pytest-0123456

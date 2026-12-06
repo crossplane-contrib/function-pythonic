@@ -173,6 +173,43 @@ subnet.spec.forProvider.cidrBlock = '10.0.0.0/20'
 ```
 Will generate the appropriate Crossplane Usage resource.
 
+### Usage replayDeletion
+
+Generated Usages set `spec.replayDeletion` from the `usagesReplayDeletion` setting:
+
+| Setting | Scope | Default |
+| :--- | :--- | :--- |
+| `--usages-replay-deletion` / `--no-usages-replay-deletion` | Command line, all compositions | True |
+| `self.usagesReplayDeletion` | All resources of the composite | The command line value |
+| `Resource.usagesReplayDeletion` | All Usages generated for that resource | `self.usagesReplayDeletion` |
+
+The setting applies to every Usage generated for a resource. It cannot be set per
+dependency.
+
+With `replayDeletion: true`, Crossplane replays a blocked deletion of the protected
+resource when its Usage is removed. Generated Usages are composed resources, so they are
+removed during normal reconciliation: when `compose()` stops reading the dependent field,
+or when the protected resource's observed name changes, since that name is part of the
+Usage name. If the protected resource had a blocked deletion attempt, removing its Usage
+deletes it. To avoid this, set `replayDeletion: false` for all compositions using a
+Crossplane DeploymentRuntimeConfig:
+```yaml
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: function-pythonic
+spec:
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+          - name: package-runtime
+            args:
+            - --no-usages-replay-deletion
+```
+
 ## API Documentation
 
 - [Composite API (`composite.py`)](https://github.com/crossplane-contrib/function-pythonic/blob/main/docs/composite.md)
@@ -294,6 +331,7 @@ The BaseComposite also provides access to the following Crossplane Function leve
 | self.schemas | Schemas | Request and read CustomResourceDefinition schemas |
 | self.resources | Resources | Define and process composed resources |
 | self.usages| Boolean | Generate Crossplane Usages for resource dependencies, default False |
+| self.usagesReplayDeletion | Boolean | The replayDeletion value of generated Usages, default is the `--usages-replay-deletion` command line option (True) |
 | self.autoReady | Boolean | Perform auto ready processing on all composed resources, default True |
 | self.unknownsFatal | Boolean | Terminate the composition if already created resources are assigned unknown values, default False |
 
@@ -334,7 +372,8 @@ Resource class:
 | Resource.ready | Boolean | The resource ready state |
 | Resource.addDependency | Method | Add another composed resource as a dependency |
 | Resource.setReadyCondition | Method | Set Resource.ready to the Ready Condition status |
-| Resource.usages | Boolean | Generate Crossplane Usages for this resource, default is Composite.autoReady |
+| Resource.usages | Boolean | Generate Crossplane Usages for this resource, default is Composite.usages |
+| Resource.usagesReplayDeletion | Boolean | The replayDeletion value of all Usages generated for this resource, default is Composite.usagesReplayDeletion |
 | Resource.autoReady | Boolean | Perform auto ready processing on this resource, default is Composite.autoReady |
 | Resource.unknownsFatal | Boolean | Terminate the composition if this resource has been created and is assigned unknown values, default is Composite.unknownsFatal |
 
@@ -503,7 +542,8 @@ command.
 ```shell
 $ function-pythonic render --help
 usage: Crossplane Function Pythonic render [-h] [--debug] [--log-name-width WIDTH] [--logger-level LOGGER=LEVEL] [--python-path DIRECTORY]
-                                           [--render-unknowns] [--allow-oversize-protos] [--crossplane-v1] [--kube-context CONTEXT]
+                                           [--render-unknowns] [--allow-oversize-protos] [--crossplane-v1]
+                                           [--usages-replay-deletion | --no-usages-replay-deletion] [--kube-context CONTEXT]
                                            [--context-files KEY=PATH] [--context-values KEY=VALUE] [--observed-resources PATH]
                                            [--required-resources PATH] [--required-schemas PATH] [--include-full-xr] [--include-connection-xr]
                                            [--include-function-results] [--include-context]
@@ -527,6 +567,8 @@ options:
   --allow-oversize-protos
                         Allow oversized protobuf messages
   --crossplane-v1       Enable Crossplane V1 compatibility mode
+  --usages-replay-deletion, --no-usages-replay-deletion
+                        Default replayDeletion value for generated Usages (default: True)
   --kube-context, -k CONTEXT
                         The kubectl context to use to obtain external resources from, such as required resources, connections, etc.
   --context-files KEY=PATH
