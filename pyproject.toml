@@ -12,7 +12,7 @@ dependencies = [
   "grpcio==1.86.0",
   "inflect==7.6.0",
   "kr8s==0.20.15",
-  "protobuf==7.36.2",
+  "protobuf==7.37.0",
   "pyyaml==6.0.4",
 ]
 
