@@ -1,0 +1,43 @@
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xgetresourceconditions.example.crossplane.io
+spec:
+  group: example.crossplane.io
+  names:
+    kind: XGetResourceCondition
+    plural: xgetresourceconditions
+  versions:
+    - name: v1beta1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                key:
+                  type: string
+            status:
+              type: object
+              properties:
+                compositeCondition:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                compositeNotFound:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                composedCondition:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                pipeline:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                nonResource:
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                projectId:
+                  type: string

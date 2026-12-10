@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XRecursive
 metadata:
   name: example
 status:
@@ -17,7 +17,7 @@ status:
     type: ResourcesComposed
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XRecursive
 metadata:
   annotations:
     crossplane.io/composition-resource-name: test-xr-0
@@ -28,7 +28,7 @@ metadata:
   - apiVersion: example.crossplane.io/v1beta1
     blockOwnerDeletion: true
     controller: true
-    kind: XR
+    kind: XRecursive
     name: example
     uid: ''
 ready: null
@@ -38,7 +38,7 @@ spec:
   region: us-west-1
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XRecursive
 metadata:
   annotations:
     crossplane.io/composition-resource-name: test-xr-1
@@ -49,7 +49,7 @@ metadata:
   - apiVersion: example.crossplane.io/v1beta1
     blockOwnerDeletion: true
     controller: true
-    kind: XR
+    kind: XRecursive
     name: example
     uid: ''
 ready: null

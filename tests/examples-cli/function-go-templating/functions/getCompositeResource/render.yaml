@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XGetCompositeResource
 metadata:
   name: example
 status:
@@ -28,7 +28,7 @@ metadata:
   - apiVersion: example.crossplane.io/v1beta1
     blockOwnerDeletion: true
     controller: true
-    kind: XR
+    kind: XGetCompositeResource
     name: example
     uid: ''
 ready: null

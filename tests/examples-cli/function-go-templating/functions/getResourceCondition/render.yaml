@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XGetResourceCondition
 metadata:
   name: example
 status:

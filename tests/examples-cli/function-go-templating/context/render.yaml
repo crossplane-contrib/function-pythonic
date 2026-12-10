@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1
-kind: XR
+kind: XContext
 metadata:
   name: example-xr
 status:

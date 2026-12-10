@@ -1,11 +1,11 @@
 apiVersion: apiextensions.crossplane.io/v1
 kind: Composition
 metadata:
-  name: example-function-to-yaml
+  name: example-function-include
 spec:
   compositeTypeRef:
     apiVersion: example.crossplane.io/v1beta1
-    kind: XR
+    kind: XInclude
   mode: Pipeline
   pipeline:
   - step: render-templates

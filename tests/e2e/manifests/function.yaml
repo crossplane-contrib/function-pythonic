@@ -1,0 +1,52 @@
+# RBAC for the function's in-cluster packages operator (kopf), and the runtime
+# config that enables it.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: function-pythonic
+rules:
+- apiGroups: ['']
+  resources: [events]
+  verbs: [create]
+- apiGroups: ['']
+  resources: [configmaps, secrets]
+  verbs: [list, watch, patch]
+- apiGroups: [apiextensions.crossplane.io]
+  resources: [compositions, environmentconfigs]
+  verbs: [list, watch, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: function-pythonic
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: function-pythonic
+subjects:
+- kind: ServiceAccount
+  namespace: crossplane-system
+  name: function-pythonic
+---
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: function-pythonic
+spec:
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+          - name: package-runtime
+            args:
+            - --debug
+            - --packages-configmaps
+            - --packages-secrets
+            - --packages-environmentconfigs
+            - --packages-compositions
+          serviceAccountName: function-pythonic
+  serviceAccountTemplate:
+    metadata:
+      name: function-pythonic

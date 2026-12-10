@@ -1,6 +1,6 @@
 composite:
   apiVersion: example.crossplane.io/v1beta1
-  kind: XR
+  kind: XGetResourceCondition
   status:
     composedCondition:
       lastTransitionTime: '2023-11-03T09:07:31Z'

@@ -45,6 +45,7 @@ dev = [
     "ruff>=0.17.0",
     "ty>=0.0.107",
     "types-grpcio>=1.85.0.20261028",
+    "pytest-kind>=22.11.1",
 ]
 
 [tool.uv.build-backend]
@@ -58,9 +59,11 @@ generate-protoc = "python -m grpc_tools.protoc --proto_path=src --python_out=src
 test = "pytest tests -x --verbose --verbose --cov --cov-report=term --cov-report=html:reports"
 test-protobuf = "pytest tests/test_protobuf_*.py -x --verbose --verbose --cov --cov-report=term --cov-report=html:reports"
 test-ci = "pytest tests --verbose --verbose --junitxml=reports/pytest-junit.xml --cov --cov-report=term --cov-report=xml:reports/pytest-coverage.xml"
+e2e = "pytest tests/e2e --e2e --verbose --verbose"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 filterwarnings = [
   "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:kr8s._vendored.asyncache",
+  "ignore:Kubernetes version .* is not supported:UserWarning:kr8s._api",
 ]

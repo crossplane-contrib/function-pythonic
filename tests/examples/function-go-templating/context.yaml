@@ -1,6 +1,6 @@
 composite:
   apiVersion: example.crossplane.io/v1
-  kind: XR
+  kind: XContext
   status:
     conditions:
     - lastTransitionTime: '2026-01-01T00:00:00Z'

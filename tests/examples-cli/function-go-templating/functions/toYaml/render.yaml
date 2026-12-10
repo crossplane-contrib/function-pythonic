@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XToYaml
 metadata:
   name: example
 status:

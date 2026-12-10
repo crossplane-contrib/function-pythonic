@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1
-kind: XR
+kind: XSequencer
 metadata:
   name: example-xr
 status:
@@ -33,7 +33,7 @@ metadata:
   - apiVersion: example.crossplane.io/v1
     blockOwnerDeletion: true
     controller: true
-    kind: XR
+    kind: XSequencer
     name: example-xr
     uid: ''
 ready: null

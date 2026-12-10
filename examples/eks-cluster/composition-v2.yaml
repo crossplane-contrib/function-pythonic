@@ -1,7 +1,7 @@
 apiVersion: apiextensions.crossplane.io/v1
 kind: Composition
 metadata:
-  name: eksclusters.pythonic.crossplane.io
+  name: eksclusters-v2.pythonic.crossplane.io
 spec:
   compositeTypeRef:
     apiVersion: pythonic.crossplane.io/v1alpha1

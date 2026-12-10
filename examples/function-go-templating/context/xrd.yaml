@@ -2,12 +2,12 @@
 apiVersion: apiextensions.crossplane.io/v1
 kind: CompositeResourceDefinition
 metadata:
-  name: xrs.example.crossplane.io
+  name: xcontexts.example.crossplane.io
 spec:
   group: example.crossplane.io
   names:
-    kind: XR
-    plural: xrs
+    kind: XContext
+    plural: xcontexts
   connectionSecretKeys:
     - test
   versions:
