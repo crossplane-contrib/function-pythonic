@@ -1,5 +1,5 @@
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XGetComposedResource
 metadata:
   name: example
 spec: {}

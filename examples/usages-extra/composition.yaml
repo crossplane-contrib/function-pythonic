@@ -5,7 +5,7 @@ metadata:
 spec:
   compositeTypeRef:
     apiVersion: example.crossplane.io/v1beta1
-    kind: XR
+    kind: XUsageExtra
   mode: Pipeline
   pipeline:
   - step: render-templates

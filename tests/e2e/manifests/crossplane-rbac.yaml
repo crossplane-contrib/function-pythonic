@@ -1,0 +1,14 @@
+# Lets Crossplane compose the Kubernetes-native resources the examples use.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: e2e-pythonic-native-resources
+  labels:
+    rbac.crossplane.io/aggregate-to-crossplane: 'true'
+rules:
+- apiGroups: ['']
+  resources: [configmaps, services]
+  verbs: ['*']
+- apiGroups: [apps]
+  resources: [deployments]
+  verbs: ['*']

@@ -1,0 +1,28 @@
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xfromyamls.example.crossplane.io
+spec:
+  group: example.crossplane.io
+  names:
+    kind: XFromYaml
+    plural: xfromyamls
+  versions:
+    - name: v1beta1
+      served: true
+      referenceable: true
+      schema:
+        openAPIV3Schema:
+          type: object
+          properties:
+            spec:
+              type: object
+              properties:
+                yamlBlob:
+                  type: string
+            status:
+              type: object
+              properties:
+                dummy:
+                  type: string

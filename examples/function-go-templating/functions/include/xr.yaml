@@ -1,6 +1,7 @@
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XInclude
 metadata:
+  namespace: default
   name: example
 spec:
   val1: value1

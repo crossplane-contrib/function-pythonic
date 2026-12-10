@@ -1,6 +1,6 @@
 composite:
   apiVersion: example.crossplane.io/v1beta1
-  kind: XR
+  kind: XInline
   status:
     conditions:
     - lastTransitionTime: '2026-01-01T00:00:00Z'
@@ -39,7 +39,7 @@ resources:
     - apiVersion: example.crossplane.io/v1beta1
       blockOwnerDeletion: true
       controller: true
-      kind: XR
+      kind: XInline
       name: example
       uid: ''
   ready: null
@@ -63,7 +63,7 @@ resources:
     - apiVersion: example.crossplane.io/v1beta1
       blockOwnerDeletion: true
       controller: true
-      kind: XR
+      kind: XInline
       name: example
       uid: ''
   ready: null
@@ -89,7 +89,7 @@ resources:
     - apiVersion: example.crossplane.io/v1beta1
       blockOwnerDeletion: true
       controller: true
-      kind: XR
+      kind: XInline
       name: example
       uid: ''
   ready: null
@@ -107,7 +107,7 @@ resources:
     - apiVersion: example.crossplane.io/v1beta1
       blockOwnerDeletion: true
       controller: true
-      kind: XR
+      kind: XInline
       name: example
       uid: ''
   ready: null

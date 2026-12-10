@@ -1,6 +1,6 @@
 composite:
   apiVersion: example.crossplane.io/v1beta1
-  kind: XR
+  kind: XInclude
   status:
     conditions:
     - lastTransitionTime: '2026-01-01T00:00:00Z'
@@ -36,11 +36,12 @@ resources:
       crossplane.io/composite: example
       other-text: value2
       some-text: value1
+    namespace: default
     ownerReferences:
     - apiVersion: example.crossplane.io/v1beta1
       blockOwnerDeletion: true
       controller: true
-      kind: XR
+      kind: XInclude
       name: example
       uid: ''
   ready: null
@@ -72,11 +73,12 @@ resources:
       crossplane.io/composite: example
       other-text: value2
       some-text: value1
+    namespace: default
     ownerReferences:
     - apiVersion: example.crossplane.io/v1beta1
       blockOwnerDeletion: true
       controller: true
-      kind: XR
+      kind: XInclude
       name: example
       uid: ''
   ready: null

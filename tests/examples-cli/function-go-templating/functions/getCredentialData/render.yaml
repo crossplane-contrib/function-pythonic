@@ -1,6 +1,6 @@
 ---
 apiVersion: example.crossplane.io/v1beta1
-kind: XR
+kind: XGetCredentialData
 metadata:
   name: example
 status:
@@ -14,6 +14,7 @@ status:
     reason: AllComposed
     status: 'True'
     type: ResourcesComposed
+  username: foo
 ---
 apiVersion: render.crossplane.io/v1beta1
 kind: Context
