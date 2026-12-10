@@ -211,7 +211,7 @@ jobs:
           install_only: true
 
       - name: Install Helm
-        uses: azure/setup-helm@v4
+        uses: azure/setup-helm@v5
 
       - name: Setup the Crossplane CLI
         run: "mkdir bin && cd bin && curl -sL https://raw.githubusercontent.com/crossplane/crossplane/master/install.sh | sh && echo \"$PWD\" >> $GITHUB_PATH"
