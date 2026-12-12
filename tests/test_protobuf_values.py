@@ -476,6 +476,15 @@ def test_readonly_nested():
         values.a.b = 2
 
 
+def test_readonly_list_children():
+    values = protobuf.Yaml("- a: 1\n- [2]", "Read Only Test")
+    with pytest.raises(ValueError, match="Read Only Test is read only"):
+        values[0].a = 2
+    with pytest.raises(ValueError, match="Read Only Test is read only"):
+        values[1][0] = 3
+    assert values == [{"a": 1}, [2]]
+
+
 def test_append_and_negative_keys():
     values = protobuf.List()
     assert values[protobuf.append]._isUnknown
@@ -597,6 +606,32 @@ def test_negative_index_counts_unknowns():
     values[-2] = {"k": 1}
     assert values == ["a", {"k": 1}, "c"]
     assert not values._getUnknowns
+
+
+def test_negative_index_before_start():
+    values = protobuf.List("a", "b", "c")
+    assert values[-3] == "a"
+    assert values[-4]._isUnknown
+    assert values[-10]._isUnknown
+    with pytest.raises(IndexError):
+        values[-4] = "z"
+    with pytest.raises(IndexError):
+        values[-10] = "z"
+    with pytest.raises(IndexError):
+        values[-4].x = 1
+    del values[-4]
+    assert values == ["a", "b", "c"]
+    source = protobuf.Map(l=["a"])
+    destination = protobuf.Map()
+    destination.x = source.l[-2]
+    assert destination._getUnknowns == {"x": "l[-2]"}
+    empty = protobuf.Map()
+    assert empty.l[-1]._isUnknown
+    with pytest.raises(IndexError):
+        empty.l[-1].y = 1
+    with pytest.raises(IndexError):
+        protobuf.List()[-1] = 1
+    assert empty == {}
 
 
 def test_delete_keeps_nested_unknowns():

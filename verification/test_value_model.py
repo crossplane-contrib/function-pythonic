@@ -9,6 +9,7 @@ the reference model. See .claude/skills/protobuf-value-model/SKILL.md.
 
 import os
 
+import pytest
 from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
@@ -175,6 +176,19 @@ class ValueModel(RuleBasedStateMachine):
         model.append({"x": item})
         value[protobuf.append].x = item
 
+    @precondition(has_list)
+    @rule(data=st.data(), item=ITEMS, before=st.integers(1, 3))
+    def assign_before_start(self, data, item, before):
+        model, value = self.draw_container(data, list)
+        with pytest.raises(IndexError):
+            value[-len(model) - before] = value_item(item)
+
+    @precondition(has_list)
+    @rule(data=st.data(), before=st.integers(1, 3))
+    def delete_before_start(self, data, before):
+        model, value = self.draw_container(data, list)
+        del value[-len(model) - before]
+
     @rule(data=st.data())
     def delete(self, data):
         model, value = self.draw_container(data)
@@ -213,6 +227,9 @@ class ValueModel(RuleBasedStateMachine):
             if isinstance(model, list):
                 for ix, item in enumerate(model):
                     check_item(item, value[ix - len(model)], (*path, ix - len(model)))
+                for before in (1, 2):
+                    key = -len(model) - before
+                    assert value[key]._isUnknown, f"before start {key} at {path}"
 
     def iteration_matches(self):
         for path in self.containers():

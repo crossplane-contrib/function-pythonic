@@ -93,6 +93,11 @@ Supported kinds:
 Core behavior:
 - Dynamic map/list access and mutation with unknown-safe traversal.
 - Attribute access maps to key access.
+- List indexes may be negative, and `obj[append]` appends. A negative index
+  before the start of the list, such as `obj[-4]` on three items, reads as an
+  unknown, the same as any other missing value. Assigning there, directly or
+  through that unknown (`obj[-4].a = 1`), raises `IndexError`, and deleting
+  there does nothing.
 - `obj()` resets to empty and repopulates from args/kwargs.
 - Tracks:
   - `_getUnknowns`: map from destination path to unknown source path.
