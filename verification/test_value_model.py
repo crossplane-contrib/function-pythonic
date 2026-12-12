@@ -151,7 +151,7 @@ class ValueModel(RuleBasedStateMachine):
             key = data.draw(st.sampled_from(KEYS), label="key")
             model[key] = model_item(item)
         else:
-            key = data.draw(st.integers(0, len(model)), label="index")
+            key = data.draw(st.integers(-len(model), len(model)), label="index")
             if key == len(model):
                 model.append(model_item(item))
             else:
@@ -210,6 +210,9 @@ class ValueModel(RuleBasedStateMachine):
             entries = model.items() if isinstance(model, dict) else enumerate(model)
             for key, item in entries:
                 check_item(item, value[key], (*path, key))
+            if isinstance(model, list):
+                for ix, item in enumerate(model):
+                    check_item(item, value[ix - len(model)], (*path, ix - len(model)))
 
     def iteration_matches(self):
         for path in self.containers():
