@@ -21,6 +21,16 @@ The command runs `verification/test_value_model.py`, a Hypothesis `RuleBasedStat
 
 The Hypothesis version is pinned in `uv.lock`.
 
+### Randomized runs
+
+Set `VALUE_MODEL_RANDOM=true` to try new random sequences instead of the same 2000 every time. Pass `--hypothesis-seed=<n>` to make a random run repeatable. The `Value model` workflow, `.github/workflows/value-model.yaml`, runs this every day at 09:17 UTC with 20000 sequences, which takes about 80 seconds. You can also start it by hand with a chosen number of sequences and seed. The run's summary prints the command that replays it locally:
+
+```sh
+VALUE_MODEL_RANDOM=true VALUE_MODEL_EXAMPLES=20000 uv run poe verify-value-model --hypothesis-seed=<seed>
+```
+
+A failure in this workflow is a sequence that the fixed CI run never tries. Read it as described in "Read a failure". If it is a real bug, add its shrunk sequence as a regression test in `tests/test_protobuf_values.py`, so CI then checks that case too.
+
 ## What the check covers
 
 `src/crossplane/pythonic/protobuf.py`, class `Value`: `__getitem__`, `__setitem__`, `__delitem__`, `__len__`, `__iter__`, `__contains__`, `_setUnknown`, `_getUnknowns`, `_create_child`, `_ensure_map`, `_ensure_list`, `_kind`, `_raw`. Also the module functions `Map`, `List`, and `Unknown`, and `append`.

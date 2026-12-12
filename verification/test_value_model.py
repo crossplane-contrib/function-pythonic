@@ -249,7 +249,7 @@ TestValueModel = ValueModel.TestCase
 TestValueModel.settings = settings(
     max_examples=int(os.environ.get("VALUE_MODEL_EXAMPLES", "2000")),
     stateful_step_count=25,
-    derandomize=True,
+    derandomize=os.environ.get("VALUE_MODEL_RANDOM") != "true",
     database=None,
     deadline=None,
 )
