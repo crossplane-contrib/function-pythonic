@@ -920,7 +920,7 @@ class Value(TypeProtobuf):
                         value = self._value.list_value.values[key]
                     else:
                         if key == append:
-                            key = len(self._value.list_value.values)
+                            key = len(self)
                         value = _Unknown
                 case "ListValue":
                     if key < 0:
@@ -930,7 +930,7 @@ class Value(TypeProtobuf):
                         value = self._value.values[key]
                     else:
                         if key == append:
-                            key = len(self._value.values)
+                            key = len(self)
                         value = _Unknown
                 case "Unknown":
                     value = _Unknown
@@ -952,9 +952,17 @@ class Value(TypeProtobuf):
             case "Struct":
                 return len(self._value.fields) + len(self._unknowns)
             case "list_value":
-                return len(self._value.list_value.values) + len(self._unknowns)
+                return max(
+                    len(self._value.list_value.values),
+                    *(typing.cast(int, ix) + 1 for ix in self._unknowns),
+                    0,
+                )
             case "ListValue":
-                return len(self._value.values) + len(self._unknowns)
+                return max(
+                    len(self._value.values),
+                    *(typing.cast(int, ix) + 1 for ix in self._unknowns),
+                    0,
+                )
             case "string_value":
                 return len(self._value.string_value)
             case "bool_value":
@@ -1233,7 +1241,7 @@ class Value(TypeProtobuf):
             else:
                 values = self._value.values
             if key == append:
-                key = len(values)
+                key = len(self)
             elif key < 0:
                 key = len(values) + key
             while key >= len(values):
@@ -1386,18 +1394,21 @@ class Value(TypeProtobuf):
             if key < len(values.values):
                 del values[key]
             self._cache.pop(key, None)
+            for ix in sorted(self._cache.keys()):
+                if ix > key:
+                    child = self._cache.pop(ix)
+                    child._key = typing.cast(int, ix) - 1
+                    self._cache[child._key] = child
             self._dependencies.pop(key, None)
             self._unknowns.pop(key, None)
             for ix in sorted(self._dependencies.keys()):
                 if ix > key:
-                    self._cache.pop(ix, None)
                     self._dependencies[typing.cast(int, ix) - 1] = self._dependencies[
                         ix
                     ]
                     del self._dependencies[ix]
             for ix in sorted(self._unknowns.keys()):
                 if ix > key:
-                    self._cache.pop(ix, None)
                     self._unknowns[typing.cast(int, ix) - 1] = self._unknowns[ix]
                     del self._unknowns[ix]
             for ix in reversed(range(len(values.values))):

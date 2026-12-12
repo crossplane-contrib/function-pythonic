@@ -46,6 +46,7 @@ dev = [
     "ty>=0.0.107",
     "types-grpcio>=1.85.0.20261028",
     "pytest-kind>=22.11.1",
+    "hypothesis>=6.173.2",
 ]
 
 [tool.uv.build-backend]
@@ -56,10 +57,11 @@ exclude = ["tests/test_protobuf_messages.py"]
 
 [tool.poe.tasks]
 generate-protoc = "python -m grpc_tools.protoc --proto_path=src --python_out=src --mypy_out=src --grpc_python_out=src --mypy_grpc_out=src crossplane/pythonic/proto/v1/run_function.proto"
-test = "pytest tests -x --verbose --verbose --cov --cov-report=term --cov-report=html:reports"
+test = "pytest tests verification -x --verbose --verbose --cov --cov-report=term --cov-report=html:reports"
 test-protobuf = "pytest tests/test_protobuf_*.py -x --verbose --verbose --cov --cov-report=term --cov-report=html:reports"
-test-ci = "pytest tests --verbose --verbose --junitxml=reports/pytest-junit.xml --cov --cov-report=term --cov-report=xml:reports/pytest-coverage.xml"
+test-ci = "pytest tests verification --verbose --verbose --junitxml=reports/pytest-junit.xml --cov --cov-report=term --cov-report=xml:reports/pytest-coverage.xml"
 e2e = "pytest tests/e2e --e2e --verbose --verbose"
+verify-value-model = "pytest verification/test_value_model.py"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
