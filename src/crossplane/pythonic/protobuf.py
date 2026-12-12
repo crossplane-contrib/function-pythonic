@@ -1391,6 +1391,10 @@ class Value(TypeProtobuf):
                     values = self._value
                 case _:
                     raise ValueError(f'Invalid key "{key}" for kind: {self._kind}')
+            if key < 0:
+                key += len(self)
+                if key < 0:
+                    return
             if key < len(values.values):
                 del values[key]
             self._cache.pop(key, None)

@@ -23,7 +23,7 @@ The Hypothesis version is pinned in `uv.lock`.
 
 ### Randomized runs
 
-Set `VALUE_MODEL_RANDOM=true` to try new random sequences instead of the same 2000 every time. Pass `--hypothesis-seed=<n>` to make a random run repeatable. The `Value model` workflow, `.github/workflows/value-model.yaml`, runs this every day at 09:17 UTC with 20000 sequences, which takes about 80 seconds. You can also start it by hand with a chosen number of sequences and seed. The run's summary prints the command that replays it locally:
+Set `VALUE_MODEL_RANDOM=true` to try new random sequences instead of the same 2000 every time. Pass `--hypothesis-seed=<n>` to make a random run repeatable. The `Value model` workflow, `.github/workflows/value-model.yaml`, runs this every day at 09:17 UTC with 20000 sequences, which takes about 2.5 minutes on GitHub's runner. You can also start it by hand with a chosen number of sequences and seed. The run's summary prints the command that replays it locally:
 
 ```sh
 VALUE_MODEL_RANDOM=true VALUE_MODEL_EXAMPLES=20000 uv run poe verify-value-model --hypothesis-seed=<seed>
@@ -45,7 +45,7 @@ Each rule changes the real `Value` and a plain Python `dict` or `list` in the sa
   - `assign` sets a leaf, an unknown, `{}`, or `[]`. In a map, the key is `"a"`, `"b"`, or `"c"`. In a list, the index is any existing index, or the length, which appends.
   - `append` runs `value[protobuf.append] = item`.
   - `append_child` runs `value[protobuf.append].x = item`. This read of `append` goes through `__getitem__` and `_create_child`.
-  - `delete` deletes a map key, which may be missing, or an existing list index.
+  - `delete` deletes a map key, which may be missing, or an existing list index, positive or negative.
   - Each rule picks any container in the tree, so nested containers are covered.
 - **Invariant:** `matches_model` runs after every step. It calls these checks, and a failure names the check that broke:
   - `lengths_match`: `len()` of every container.
@@ -61,7 +61,8 @@ Each rule changes the real `Value` and a plain Python `dict` or `list` in the sa
 
 - Up to 25 operations per sequence, 2000 sequences, map keys `a`, `b`, and `c`, and leaves `0` to `3`, `"x"`, `"y"`, and `None`.
 - Not modeled:
-  - Negative indexes, and assigning more than one past the end of a list, which pads the list with slots that have no kind set.
+  - Negative indexes in reads and assignments. On `List('a', Unknown())`, `v[-1]` reads `'a'` and `v[-1] = 'z'` overwrites index 0, because `__getitem__` and `__setitem__` resolve a negative index against the protobuf list, which leaves out trailing unknowns. This is a known open bug.
+  - Assigning more than one past the end of a list, which pads the list with slots that have no kind set.
   - `bool` leaves.
   - `readOnly`.
   - `__call__`.
@@ -73,11 +74,12 @@ Each rule changes the real `Value` and a plain Python `dict` or `list` in the sa
 
 ## Fixed findings
 
-The check found these bugs at `6e63ad2`. All of them are now fixed, and each has a regression test in `tests/test_protobuf_values.py`. If a failure looks like one of these, the fix was undone.
+The check found these bugs. Findings 1 to 3 were at `6e63ad2`. Finding 4 came with the fix for finding 1, in #107. All of them are now fixed, and each has a regression test in `tests/test_protobuf_values.py`. If a failure looks like one of these, the fix was undone.
 
 1. **Deleting a list element left the cached child wrappers at their old indexes.** `v = List('a', 'b', 'c')`, read `v[1]` and `v[2]`, then `del v[0]`. `v[1]` returned `'b'`. In a nested container, the unknowns were lost, because they live only in the cached child wrapper. The fix: `__delitem__` shifts `_cache` entries above the deleted index down by one and sets each child's `_key`. Tests: `test_delete_shifts_cached_children` and `test_delete_keeps_nested_unknowns`.
 2. **`append` overwrote a trailing unknown.** `v = List()`, `v[0] = Unknown()`, `v[append] = 0` gave length 1. `v[append].x = 1` did the same through `__getitem__`. The fix: `__setitem__` and `__getitem__` resolve `append` to `len(self)`. Test: `test_append_after_trailing_unknown`.
 3. **`len()` counted an unknown twice when a known element followed it.** `v = List('a', 'b', 'c')`, `v[1] = Unknown()` gave `len(v) == 4`. The fix: for a list, `__len__` returns `max(len(values), *(ix + 1 for ix in self._unknowns), 0)`. Tests: `test_len_with_unknown_before_known` and `test_value_list_kind` in `tests/test_protobuf_messages.py`, which covers the `ListValue` branch.
+4. **Deleting with a negative index shifted every cached child.** `__delitem__` used a negative `key` as is, so the cache shift treated every cached child as above it. `v = List('a', 'b', 'c')`, read each item, `del v[-1]` read back `['b', 'c']`. The fix: `__delitem__` resolves a negative index against `len(self)`, and deletes nothing when it is still negative. Test: `test_delete_negative_index`.
 
 ## Read a failure
 

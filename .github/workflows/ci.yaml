@@ -117,25 +117,23 @@ jobs:
           retention-days: 1
 
   # We want to build most packages for the amd64 and arm64 architectures. To
-  # speed this up we build single-platform packages in parallel. We then upload
+  # speed this up we build single-platform packages in parallel, each on a
+  # runner of its own arch so the image builds without emulation. We then upload
   # those packages to GitHub as a build artifact. The push job downloads those
   # artifacts and pushes them as a single multi-platform package.
   build-xpkg:
     needs:
       - build-pypi
-    runs-on: ubuntu-26.04
     strategy:
       fail-fast: true
       matrix:
-        arch:
-          - amd64
-          - arm64
+        include:
+          - arch: amd64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v4
-        with:
-          platforms: all
-
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v4
         with:
@@ -160,8 +158,8 @@ jobs:
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
           target: image
           outputs: type=docker,dest=runtime-${{ matrix.arch }}.tar
 
