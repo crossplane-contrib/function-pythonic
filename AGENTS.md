@@ -17,6 +17,7 @@ Managed with `uv`; tasks are defined with poethepoet in `pyproject.toml`.
 - `tests/test_fn.py` — each `tests/fn_cases/*.yaml` holds a `request` and the expected `response` delta; the harness merges them over a default request/response and calls `FunctionRunner.RunFunction` directly.
 - `tests/test_examples.py` — renders every `examples/**/xr.yaml` (with sibling `composition.yaml`, `observed.yaml`, `resources.yaml`) and compares against `tests/examples/<path>.yaml`. Regenerate expected output with `PYTEST_GENERATE_EXPECTED=true uv run pytest tests/test_examples.py`, then review the diff. A `tests/examples/<name>.python-path` file adds example dirs to `sys.path` for that render.
 - `tests/test_protobuf_messages.py` compiles `tests/protobuf/pytest.proto` at test time.
+- `verification/test_value_model.py` — Hypothesis model check of `protobuf.Value` list/map bookkeeping (unknowns, cached children, `len`, `append`); runs in `poe test` and alone via `uv run poe verify-value-model`. See `.claude/skills/protobuf-value-model/SKILL.md`.
 
 ## Architecture
 

@@ -530,7 +530,8 @@ def test_value_list_kind(Message):
     assert list(m.list)[1] == protobuf.Unknown()
     m.list[3] = protobuf.Map().missing
     assert len(m.list._value.values) == 3
-    assert len(m.list) == 5
+    assert len(m.list) == 4
+    assert len(list(m.list)) == 4
     m.list[1] = 2
     del m.list[3]
     assert m.list == [1, 2, protobuf.Unknown()]

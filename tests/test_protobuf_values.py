@@ -549,6 +549,48 @@ def test_delete_shifts_dependencies():
     assert values._getDependencies == {"0": "a"}
 
 
+def test_delete_shifts_cached_children():
+    values = protobuf.List("a", "b", "c")
+    assert values[1] == "b"
+    assert values[2] == "c"
+    del values[0]
+    assert values[0] == "b"
+    assert values[1] == "c"
+    values[1] = "d"
+    assert values == ["b", "d"]
+
+
+def test_delete_keeps_nested_unknowns():
+    source = protobuf.Map()
+    values = protobuf.List(0, [])
+    values[1][0] = source.a
+    del values[0]
+    assert values._getUnknowns == {"0[0]": "a"}
+    assert values[0][0]._isUnknown
+
+
+def test_append_after_trailing_unknown():
+    source = protobuf.Map()
+    values = protobuf.List()
+    values[0] = source.a
+    values[protobuf.append] = 1
+    assert len(values) == 2
+    assert values._getUnknowns == {"0": "a"}
+    assert values[1] == 1
+    values[protobuf.append].x = 2
+    assert len(values) == 3
+    assert values._getUnknowns == {"0": "a"}
+    assert values[2] == {"x": 2}
+
+
+def test_len_with_unknown_before_known():
+    source = protobuf.Map()
+    values = protobuf.List("a", "b", "c")
+    values[1] = source.a
+    assert len(values) == 3
+    assert len(list(values)) == 3
+
+
 def test_unknowns_in_map():
     source = protobuf.Map()
     values = protobuf.Map(a=1)
