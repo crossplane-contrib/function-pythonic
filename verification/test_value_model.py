@@ -184,7 +184,7 @@ class ValueModel(RuleBasedStateMachine):
         else:
             if not model:
                 return
-            key = data.draw(st.integers(0, len(model) - 1), label="index")
+            key = data.draw(st.integers(-len(model), len(model) - 1), label="index")
             del model[key]
         del value[key]
 

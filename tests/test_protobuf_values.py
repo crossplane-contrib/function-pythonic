@@ -560,6 +560,27 @@ def test_delete_shifts_cached_children():
     assert values == ["b", "d"]
 
 
+def test_delete_negative_index():
+    values = protobuf.List("a", "b", "c")
+    assert [value for value in values] == ["a", "b", "c"]
+    del values[-1]
+    assert values[0] == "a"
+    assert values[1] == "b"
+    assert values == ["a", "b"]
+    del values[-5]
+    assert values == ["a", "b"]
+    source = protobuf.Map()
+    values = protobuf.List("a", "b", "c")
+    values[1] = source.a
+    values[3] = source.b
+    del values[-1]
+    assert len(values) == 3
+    assert values._getUnknowns == {"1": "a"}
+    del values[-2]
+    assert values == ["a", "c"]
+    assert not values._getUnknowns
+
+
 def test_delete_keeps_nested_unknowns():
     source = protobuf.Map()
     values = protobuf.List(0, [])
