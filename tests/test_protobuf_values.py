@@ -581,6 +581,24 @@ def test_delete_negative_index():
     assert not values._getUnknowns
 
 
+def test_negative_index_counts_unknowns():
+    source = protobuf.Map()
+    values = protobuf.List("a")
+    values[1] = source.x
+    assert values[-1]._isUnknown
+    assert values[-2] == "a"
+    values[-1] = "z"
+    assert values == ["a", "z"]
+    assert not values._getUnknowns
+    values = protobuf.List("a", "b", "c")
+    values[1] = source.y
+    assert values[-2]._isUnknown
+    assert values[-2] is values[1]
+    values[-2] = {"k": 1}
+    assert values == ["a", {"k": 1}, "c"]
+    assert not values._getUnknowns
+
+
 def test_delete_keeps_nested_unknowns():
     source = protobuf.Map()
     values = protobuf.List(0, [])

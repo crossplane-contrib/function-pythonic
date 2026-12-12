@@ -895,6 +895,8 @@ class Value(TypeProtobuf):
 
     def __getitem__(self, key):
         key = self._validate_key(key)
+        if isinstance(key, int) and key < 0 and self._isList:
+            key = max(len(self) + key, 0)
         if key != append:
             if key in self._cache:
                 return self._cache[key]
@@ -913,9 +915,6 @@ class Value(TypeProtobuf):
         elif isinstance(key, int):
             match self._kind:
                 case "list_value":
-                    if key < 0:
-                        key = len(self._value.list_value.values) + key
-                        key = max(key, 0)
                     if key < len(self._value.list_value.values):
                         value = self._value.list_value.values[key]
                     else:
@@ -923,9 +922,6 @@ class Value(TypeProtobuf):
                             key = len(self)
                         value = _Unknown
                 case "ListValue":
-                    if key < 0:
-                        key = len(self._value.values) + key
-                        key = max(key, 0)
                     if key < len(self._value.values):
                         value = self._value.values[key]
                     else:
@@ -1243,7 +1239,7 @@ class Value(TypeProtobuf):
             if key == append:
                 key = len(self)
             elif key < 0:
-                key = len(values) + key
+                key = len(self) + key
             while key >= len(values):
                 values.add()
         else:

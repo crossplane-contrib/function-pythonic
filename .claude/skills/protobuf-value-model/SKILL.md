@@ -42,14 +42,14 @@ A failure in this workflow is a sequence that the fixed CI run never tries. Read
 Each rule changes the real `Value` and a plain Python `dict` or `list` in the same way. In the model, `UNKNOWN` marks a value that was assigned from `protobuf.Unknown()`.
 
 - **Rules:**
-  - `assign` sets a leaf, an unknown, `{}`, or `[]`. In a map, the key is `"a"`, `"b"`, or `"c"`. In a list, the index is any existing index, or the length, which appends.
+  - `assign` sets a leaf, an unknown, `{}`, or `[]`. In a map, the key is `"a"`, `"b"`, or `"c"`. In a list, the index is any existing index, positive or negative, or the length, which appends.
   - `append` runs `value[protobuf.append] = item`.
   - `append_child` runs `value[protobuf.append].x = item`. This read of `append` goes through `__getitem__` and `_create_child`.
   - `delete` deletes a map key, which may be missing, or an existing list index, positive or negative.
   - Each rule picks any container in the tree, so nested containers are covered.
 - **Invariant:** `matches_model` runs after every step. It calls these checks, and a failure names the check that broke:
   - `lengths_match`: `len()` of every container.
-  - `reads_match`: `value[key]` and `key in value` for every entry. It also checks the kind and the value of each leaf.
+  - `reads_match`: `value[key]` and `key in value` for every entry, and every list element by its negative index too. It also checks the kind and the value of each leaf.
   - `iteration_matches`: iteration order, keys, and items.
   - `unknowns_reported`: `_getUnknowns` names exactly the model's unknown paths. The names use the same format as `_fullName`, such as `"0"`, `"b[1]"`, and `"c.d"`.
   - `payload_matches`: the protobuf `_value` equals the model, with three rules:
@@ -61,7 +61,6 @@ Each rule changes the real `Value` and a plain Python `dict` or `list` in the sa
 
 - Up to 25 operations per sequence, 2000 sequences, map keys `a`, `b`, and `c`, and leaves `0` to `3`, `"x"`, `"y"`, and `None`.
 - Not modeled:
-  - Negative indexes in reads and assignments. On `List('a', Unknown())`, `v[-1]` reads `'a'` and `v[-1] = 'z'` overwrites index 0, because `__getitem__` and `__setitem__` resolve a negative index against the protobuf list, which leaves out trailing unknowns. This is a known open bug.
   - Assigning more than one past the end of a list, which pads the list with slots that have no kind set.
   - `bool` leaves.
   - `readOnly`.
@@ -74,12 +73,13 @@ Each rule changes the real `Value` and a plain Python `dict` or `list` in the sa
 
 ## Fixed findings
 
-The check found these bugs. Findings 1 to 3 were at `6e63ad2`. Finding 4 came with the fix for finding 1, in #107. All of them are now fixed, and each has a regression test in `tests/test_protobuf_values.py`. If a failure looks like one of these, the fix was undone.
+The check found these bugs. Findings 1 to 3 were at `6e63ad2`. Finding 4 came with the fix for finding 1, in #107. Finding 5 was in the code before `6e63ad2`. All of them are now fixed, and each has a regression test in `tests/test_protobuf_values.py`. If a failure looks like one of these, the fix was undone.
 
 1. **Deleting a list element left the cached child wrappers at their old indexes.** `v = List('a', 'b', 'c')`, read `v[1]` and `v[2]`, then `del v[0]`. `v[1]` returned `'b'`. In a nested container, the unknowns were lost, because they live only in the cached child wrapper. The fix: `__delitem__` shifts `_cache` entries above the deleted index down by one and sets each child's `_key`. Tests: `test_delete_shifts_cached_children` and `test_delete_keeps_nested_unknowns`.
 2. **`append` overwrote a trailing unknown.** `v = List()`, `v[0] = Unknown()`, `v[append] = 0` gave length 1. `v[append].x = 1` did the same through `__getitem__`. The fix: `__setitem__` and `__getitem__` resolve `append` to `len(self)`. Test: `test_append_after_trailing_unknown`.
 3. **`len()` counted an unknown twice when a known element followed it.** `v = List('a', 'b', 'c')`, `v[1] = Unknown()` gave `len(v) == 4`. The fix: for a list, `__len__` returns `max(len(values), *(ix + 1 for ix in self._unknowns), 0)`. Tests: `test_len_with_unknown_before_known` and `test_value_list_kind` in `tests/test_protobuf_messages.py`, which covers the `ListValue` branch.
 4. **Deleting with a negative index shifted every cached child.** `__delitem__` used a negative `key` as is, so the cache shift treated every cached child as above it. `v = List('a', 'b', 'c')`, read each item, `del v[-1]` read back `['b', 'c']`. The fix: `__delitem__` resolves a negative index against `len(self)`, and deletes nothing when it is still negative. Test: `test_delete_negative_index`.
+5. **Negative reads and assignments left out trailing unknowns, and reads missed unknowns.** `__getitem__` and `__setitem__` resolved a negative index against the protobuf list, so on `List('a', Unknown())`, `v[-1]` read `'a'` and `v[-1] = 'z'` overwrote index 0. `__getitem__` also resolved it after looking in the cache and `_unknowns`, so `v[-2]` on `List('a', Unknown(), 'b')` returned a new wrapper over the cleared slot, not the unknown. The fix: both resolve a negative index against `len(self)`, and `__getitem__` does so first, still clamping to 0. Test: `test_negative_index_counts_unknowns`.
 
 ## Read a failure
 
