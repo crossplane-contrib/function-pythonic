@@ -297,6 +297,14 @@ def test_scalars():
     assert float(values.int) == 12.0
     assert float(values.false) == 0.0
     assert float(values.unknown) == 0.0
+    assert bytes(values.str) == b"12"
+    assert bytes(values.unknown) == b"<<UNKNOWN>>"
+    assert bytes(values.int) == b"12"
+    assert bytes(values.float) == b"1.5"
+    assert bytes(values.true) == b"true"
+    assert bytes(values.none) == b"null"
+    with pytest.raises(TypeError):
+        bytes(values)
     with pytest.raises(TypeError):
         int(values)
     with pytest.raises(TypeError):

@@ -788,32 +788,34 @@ class FieldMessage(TypeProtobuf):
         return self._value == other
 
     def __bytes__(self):
-        if self._value is _Unknown or not isinstance(self._value, (bytes, str)):
-            return None  # noqa: PLE0308
+        if self._value is _Unknown:
+            return b"<<UNKNOWN>>"
         if isinstance(self._value, str):
             return self._value.encode("utf-8")
-        return bytes(self._value)
+        if isinstance(self._value, bytes):
+            return self._value
+        raise TypeError(f"Cannot convert {type(self._value).__name__} to bytes")
 
     def __str__(self):
         if self._value is _Unknown:
-            return None  # noqa: PLE0307
+            return "<<UNKNOWN>>"
         if isinstance(self._value, bytes):
             return self._value.decode("utf-8")
         return str(self._value)
 
     def __format__(self, spec=""):
         if self._value is _Unknown:
-            return None
+            return "<<UNKNOWN>>"
         return format(self._value, spec)
 
     def __int__(self):
         if self._value is _Unknown:
-            return None
+            return 0
         return int(self._value)
 
     def __float__(self):
         if self._value is _Unknown:
-            return None
+            return 0.0
         return float(self._value)
 
     def _fullName(self, key=None):
@@ -1116,6 +1118,19 @@ class Value(TypeProtobuf):
                 case "bool_value":
                     return "true" if self._value.bool_value else "false"
         return _formatObject(self, spec)
+
+    def __bytes__(self):
+        kind = self._kind
+        match kind:
+            case (
+                "string_value"
+                | "number_value"
+                | "bool_value"
+                | "null_value"
+                | "Unknown"
+            ):
+                return format(self, "").encode("utf-8")
+        raise TypeError(f"Cannot convert kind to bytes: {kind}")
 
     def __int__(self):
         kind = self._kind

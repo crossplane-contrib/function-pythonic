@@ -122,19 +122,22 @@ Most wrappers accept or propagate `readOnly`. Mutating methods (`__setitem__`,
 Truthiness of a wrapper means "the value is present", not "the value is true".
 Only unknown values are falsey; a stored `false`, `0` or `""` is truthy:
 
-| Wrapper holds | `bool()` | `int()` | `float()` | `str()` |
-| --- | --- | --- | --- | --- |
-| unknown `Value` | `False` | `0` | `0.0` | `'<<UNKNOWN>>'` |
-| `false` | `True` | `0` | `0.0` | `'false'` |
-| `0` | `True` | `0` | `0.0` | `'0'` |
-| `""` | `True` | `ValueError` | `ValueError` | `''` |
+| Wrapper holds | `bool()` | `int()` | `float()` | `str()` | `bytes()` |
+| --- | --- | --- | --- | --- | --- |
+| unknown | `False` | `0` | `0.0` | `'<<UNKNOWN>>'` | `b'<<UNKNOWN>>'` |
+| `false` | `True` | `0` | `0.0` | `'false'` | `b'false'` |
+| `0` | `True` | `0` | `0.0` | `'0'` | `b'0'` |
+| `""` | `True` | `ValueError` | `ValueError` | `''` | `b''` |
+
+An unknown `Value` and an unknown protobuf field convert the same way.
 
 Converting a wrapper to a Python value has two hazards:
 - Python semantics differ from the value's: `bool()` of a stored `false` is `True`.
 - An unknown converts to a plain value (`0`, `0.0`, `'<<UNKNOWN>>'`), which erases it.
   Assigning the result into a resource is no longer tracked as a dependency, so the
   resource is not withheld until its input exists, `unknownsFatal` does not apply,
-  and no Usage is generated. f-strings and arithmetic convert the same way.
+  and no Usage is generated. f-strings convert the same way. A `Value` does not
+  support arithmetic, so computing with one requires converting it first.
 
 Therefore:
 - Assign wrappers directly; do not convert them before writing them into a resource.

@@ -208,6 +208,8 @@ def test_scalar_fields(Scalars):
     assert format(s.int, "03d") == "005"
     assert str(s.int) == "5"
     assert float(s.float) == 1.5
+    with pytest.raises(TypeError):
+        bytes(s.int)
     s.message.string = "abc"
     assert s.message.string == s.bytes
     assert s.bytes == s.message.string
@@ -276,6 +278,12 @@ def test_unknown_message(Scalars):
         u.int = 1
     field = u.int
     assert not field
+    assert int(field) == 0
+    assert float(field) == 0.0
+    assert str(field) == "<<UNKNOWN>>"
+    assert f"{field}" == "<<UNKNOWN>>"
+    assert f"{field:>5}" == "<<UNKNOWN>>"
+    assert bytes(u.bytes) == b"<<UNKNOWN>>"
     assert len(field) == 0
     assert 1 not in field
     assert hash(field) == 0
