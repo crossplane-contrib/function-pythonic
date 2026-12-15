@@ -13,7 +13,7 @@ dependencies = [
   "inflect==7.6.0",
   "kr8s==0.20.15",
   "protobuf==7.37.0",
-  "pyyaml==6.0.4",
+  "pyyaml==6.0.5",
 ]
 
 [project.optional-dependencies]
