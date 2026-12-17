@@ -9,8 +9,8 @@ metadata:
     meta.crossplane.io/readme: |
       A Crossplane composition function that lets you compose Composites using
       a set of python classes enabling an elegant and terse syntax. See the
-      [README](https://github.com/crossplane-contrib/function-pythonic)
-      for examples and documentation.
+      [documentation](https://crossplane-contrib.github.io/function-pythonic/)
+      for guides and examples.
 spec:
   capabilities:
   - composition

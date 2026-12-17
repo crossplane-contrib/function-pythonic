@@ -1,17 +1,37 @@
-# protobuf.py Reference
+# Values and messages
 
-This module provides Python wrappers around protobuf messages so Crossplane function
-code can read and write deeply nested fields with concise, Pythonic syntax.
+Every Kubernetes field that you read or write is a wrapper from the `crossplane.pythonic.protobuf` module. Attributes and keys are the same, so these lines read one field:
 
-## Purpose
+```python
+region = self.spec.network.region
+region = self.spec["network"]["region"]
+```
 
-- Traverse protobuf messages with attribute or key access.
-- Write nested fields without manually creating intermediate nodes.
-- Represent missing values as `Unknown` placeholders instead of raising errors.
-- Track value dependencies and unknown paths for composition orchestration.
-- Render structures as YAML, JSON, compact JSON, or protobuf text.
+Use keys for names that are not Python identifiers, such as `metadata.annotations["example.org/team"]`.
 
-## Top-Level Helpers
+A missing field reads as an unknown instead of raising an error. Writing a field creates its parents:
+
+```python
+from crossplane.pythonic import List, Map, append
+
+vpc.spec.forProvider.tags.team = "network"  # creates forProvider and tags
+vpc.spec.forProvider.tags = Map(team="network")  # replaces all tags
+vpc.spec.forProvider(region="us-east-1")  # clears forProvider, then sets region
+
+pod.spec.containers[0].name = "app"  # creates the list and its first item
+pod.spec.containers[append].name = "sidecar"  # adds an item
+pod.spec.containers[0].args = List("--verbose")
+
+del vpc.spec.forProvider.tags.team
+```
+
+To get text, use `format` with `yaml`, `json`, `jsonc` (compact JSON), or `protobuf`. `str` returns YAML for a map or a list:
+
+```python
+policy = format(Map(Version="2012-10-17"), "json")
+```
+
+## Top-level helpers
 
 - `Map(**kwargs) -> Value`
 - `List(*args) -> Value`
@@ -27,8 +47,6 @@ Notes:
   `Value` inputs and convert them via `str(...)`.
 - `append` is defined as `sys.maxsize` and is used as a sentinel index for appending
   list/repeated values.
-
-## Wrapper Types
 
 ## `Message`
 
@@ -74,8 +92,7 @@ Wraps scalar protobuf fields.
 Core behavior:
 - Unknown scalar values remain non-throwing placeholders.
 - Supports conversions: `bytes`, `str`, `int`, `float`, `format`.
-- Unknown converts to `None` for string/bytes and to `None` for int/float conversion
-  calls from this wrapper (caller should guard with truthiness where appropriate).
+- An unknown converts as shown in [Truthiness and conversions](#truthiness-and-conversions).
 
 ## `Value`
 
@@ -110,19 +127,19 @@ Core behavior:
 Kind helpers:
 - `_kind`, `_isUnknown`, `_isMap`, `_isList`, `_raw`.
 
-## Read-Only Mode
+## Read-only mode
 
 Most wrappers accept or propagate `readOnly`. Mutating methods (`__setitem__`,
 `__delitem__`, `__call__`, append/create helpers) raise `ValueError` when read-only.
 
-## Unknown Semantics
+## Unknown values
 
 - Reading missing paths yields `Unknown` wrappers instead of errors.
 - Unknown evaluates falsey in boolean contexts.
 - Unknown values can be assigned into structures and tracked as dependencies.
 - YAML/JSON rendering uses `<<UNKNOWN>>` markers for unknown values unless patched.
 
-## Truthiness and Conversions
+## Truthiness and conversions
 
 Truthiness of a wrapper means "the value is present", not "the value is true".
 Only unknown values are falsey; a stored `false`, `0` or `""` is truthy:
@@ -151,7 +168,7 @@ Therefore:
 - Use truthiness to ask whether a value is present (known), for example before a
   computation that must convert it: `if self.spec.count: ... int(self.spec.count)`.
 
-## Formatting and Serialization
+## Formatting and serialization
 
 `_formatObject` supports:
 - `yaml` (default)
@@ -163,27 +180,7 @@ Custom encoders:
 - `_JSONEncoder` serializes wrappers and `datetime` values.
 - `_Dumper` preserves multiline string style and serializes wrapper types cleanly.
 
-## Typical Usage
-
-```python
-from crossplane.pythonic.protobuf import Map, append
-
-# read
-region = request.observed.composite.resource.spec.region
-
-# write with implicit creation of intermediate nodes
-response.desired.resources.vpc.resource.spec.forProvider.region = "us-east-1"
-
-# map/list handling
-response = Map()
-response.context.example.name = "demo"
-response.context.example.enabled = True
-response.context.items[0] = "a"
-response.context.items[1] = "b"
-response.context.items[append] = "c"
-```
-
-## Implementation Notes
+## Implementation notes
 
 - Wrapper caches are used to preserve object identity for repeated accesses.
 - Paths are tracked with `_fullName(...)` helpers to produce stable dependency keys.
