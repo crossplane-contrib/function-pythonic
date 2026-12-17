@@ -15,7 +15,7 @@ spec:
 
 ```shell
 kubectl apply -f function.yaml
-kubectl wait --for=condition=Healthy function/function-pythonic
+kubectl wait --for=condition=Healthy --timeout=5m function/function-pythonic
 ```
 
 Compositions refer to the function by this name in `functionRef.name`.

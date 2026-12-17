@@ -40,9 +40,9 @@ The command prints the installed version.
     function-pythonic render xr.yaml composition.yaml
     ```
 
-    After a few log lines, you see the XR with your greeting in its status:
+    After a few log lines, you see the XR with your greeting at the end of its status:
 
-    ```yaml hl_lines="18"
+    ```yaml
     --8<-- "tests/examples-cli/hello-world/render.yaml"
     ```
 
@@ -56,10 +56,10 @@ The command prints the installed version.
     --8<-- "examples/vpc/xr.yaml"
     ```
 
-2. Replace the class in `composition.yaml`. Keep the indentation of the old one:
+2. Replace `composition.yaml`:
 
-    ```python
-    --8<-- "examples/vpc/composition.yaml:python"
+    ```yaml title="composition.yaml"
+    --8<-- "examples/vpc/composition.yaml"
     ```
 
     `self.resources.vpc` names a composed resource `vpc`. Calling it sets the kind and API version. The subnet takes its `vpcId` from the status of the VPC.

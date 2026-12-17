@@ -18,7 +18,7 @@ Call a condition with a reason, a message, and a status:
 self.conditions.DatabaseReady("Available", "The database accepts connections", True)
 ```
 
-The name after `self.conditions` is the condition type. On Crossplane v1, pass `claim=True` to copy the condition to the claim.
+The name after `self.conditions` is the condition type. If the XR has a claim, pass `claim=True` to also set the condition on the claim.
 
 ## Send an event
 
@@ -29,11 +29,12 @@ self.results.info("Resized", "Storage was increased")
 self.results.warning("Deprecated", "spec.size is replaced by spec.storage")
 ```
 
-`self.results.fatal` also stops the composition. Crossplane applies none of the changes from that run:
+After a fatal result, Crossplane applies none of the changes from this run. Your code keeps running, so return if the rest of it would fail:
 
 ```python
 if self.spec.replicas and int(self.spec.replicas) > 10:
     self.results.fatal("TooManyReplicas", "spec.replicas must be 10 or less")
+    return
 ```
 
 ## Control readiness
@@ -64,11 +65,3 @@ self.connectionSecret.name = f"{self.metadata.name}-connection"
 Set the Secret's name before you assign to `self.connection`. A cluster-scoped XR must also set `self.connectionSecret.namespace`.
 
 On Crossplane v1, the Secret comes from the XR's `spec.writeConnectionSecretToRef`.
-
-## Change how often Crossplane calls again
-
-`self.ttl` is the number of seconds that Crossplane may wait before it calls the function again. The default is 60:
-
-```python
-self.ttl = 300
-```

@@ -15,7 +15,7 @@ subnet = self.resources.subnet("Subnet", "ec2.aws.m.upbound.io/v1beta1")
 subnet.spec.forProvider.vpcId = vpc.status.atProvider.id
 ```
 
-The name after `self.requireds` is your own label for the request. On the first pass the VPC is unknown. Crossplane fetches it and calls the function again. If the VPC does not exist, the subnet is held back in the same way as for a composed resource.
+The name after `self.requireds` is your own name for the request. On the first pass the VPC is unknown. Crossplane fetches it and calls the function again. If the VPC does not exist, the subnet is held back in the same way as for a composed resource.
 
 ## Read all resources with a label
 

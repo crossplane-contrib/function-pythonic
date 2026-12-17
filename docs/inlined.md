@@ -12,9 +12,9 @@ Some jobs run once, such as a setup step. For these, you can put the Python in t
     --8<-- "examples/inlined/definition.yaml"
     ```
 
-2. Create a Composition that sets `inlined` instead of `composite`. The value is the name of the field in the XR's `spec`:
+2. Create a Composition that sets `inlined` instead of `composite`. Its value, `composite`, is the name of the field in the XR's `spec`:
 
-    ```yaml title="composition.yaml" hl_lines="18"
+    ```yaml title="composition.yaml"
     --8<-- "examples/inlined/composition.yaml"
     ```
 

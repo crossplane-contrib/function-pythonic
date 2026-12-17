@@ -2,7 +2,7 @@
 
 ## grpc
 
-Runs the function as a server. The function package runs this command. To change its options in a cluster, use a [DeploymentRuntimeConfig](install.md#set-command-line-options).
+Runs the function as a server. The function package runs this command. To change its options in a cluster, use a [DeploymentRuntimeConfig](install.md#set-command-line-options). `--tls-certs-dir` defaults to the `TLS_SERVER_CERTS_DIR` environment variable, which Crossplane sets.
 
 ```text
 --8<-- "tests/cli-help/grpc.txt"

@@ -33,6 +33,40 @@ blocks = [
 ]
 
 
+pages = [root / "README.md", *sorted((root / "docs").glob("*.md"))]
+LIST_ITEM = re.compile(r"(\s*)([-*]|\d+\.) ")
+
+
+@pytest.mark.parametrize("page", pages, ids=lambda page: page.name)
+def test_lists_follow_a_blank_line(page):
+    """Python-Markdown renders a list that directly follows text as that text."""
+    text = page.read_text()
+    if text.startswith("---\n"):
+        text = text[text.index("\n---\n") + 5 :]
+    errors = []
+    fenced = False
+    previous = ""
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif (
+            not fenced
+            and LIST_ITEM.match(line)
+            and previous.strip()
+            and not previous.startswith(" ")
+            and not LIST_ITEM.match(previous)
+        ):
+            errors.append(line.strip())
+        previous = "" if fenced else line
+    assert not errors
+
+
+def test_no_line_highlights_in_embedded_files():
+    """A highlighted line number goes stale when the embedded file changes."""
+    fence = re.compile(r"^ *```\w+[^\n]*hl_lines[^\n]*\n *--8<--", re.MULTILINE)
+    assert not [page.name for page in pages[1:] if fence.search(page.read_text())]
+
+
 @pytest.mark.parametrize("language,code", blocks)
 def test_code_block(language, code):
     if language == "python":

@@ -1,6 +1,6 @@
 # Render and debug locally
 
-`function-pythonic render` does the work of `crossplane render` in one Python process, without Docker. It renders compositions in which every step uses function-pythonic.
+`function-pythonic render` does the work of `crossplane render` in one Python process, without Docker. Every step of the Composition must have `functionRef.name: function-pythonic`.
 
 ```shell
 pip install crossplane-function-pythonic
@@ -11,7 +11,7 @@ The [command line reference](command-line.md#render) lists all options.
 
 ## See what is missing
 
-By default, a resource with unknown values is left out of the output, as it is in a cluster. To print it with placeholders that name the missing fields, add `--render-unknowns`:
+By default, a resource with unknown values is left out of the output, as it is in a cluster. To print it anyway, add `--render-unknowns`. Each missing value is printed as `UNKNOWN:` and the path that it comes from, such as `UNKNOWN:vpc.status.atProvider.id`:
 
 ```shell
 function-pythonic render --render-unknowns xr.yaml composition.yaml
@@ -42,22 +42,24 @@ function-pythonic render xr.yaml network.py
 function-pythonic render --python-path src xr.yaml example.network.NetworkComposite
 ```
 
+## Supply credentials
+
+Put the Secrets that the pipeline steps name under `credentials` in the `--required-resources` file.
+
 ## Use data from a live cluster
 
-With `--kube-context`, the command reads [required resources](required-resources.md) and connection Secrets from that cluster. The first argument can then name an XR in the cluster, as `kind:apiVersion:namespace:name`:
+With `--kube-context`, the command reads [required resources](required-resources.md) and connection Secrets from that cluster. The first argument can then name an XR in the cluster, as `kind:apiVersion:namespace:name`. For a cluster-scoped XR, use `kind:apiVersion:name`:
 
 ```shell
-function-pythonic render --kube-context dev Network:example.crossplane.io/v1:default:demo composition.yaml
+function-pythonic render --kube-context dev Network:example.crossplane.io/v1:default:demo
 ```
+
+Without a second argument, the command uses the CompositionRevision that the XR refers to. Observed resources still come only from `--observed-resources`.
 
 The command only reads from the cluster.
 
 ## Use a debugger
 
-Run the module `crossplane.pythonic.main` with the same arguments, and set a breakpoint in your `compose` method:
+Add `breakpoint()` to your `compose` method, and run `function-pythonic render` as usual. Python stops at that line and opens `pdb`.
 
-```shell
-python -m pdb -m crossplane.pythonic.main render xr.yaml network.py
-```
-
-In an editor, create a launch configuration for the same module. Code in a `.py` file is easier to step through than an inline script.
+In an editor, create a launch configuration that runs the module `crossplane.pythonic.main` with the `render` arguments. Code in a `.py` file is easier to step through than an inline script, because the debugger can show its source.

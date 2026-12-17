@@ -28,7 +28,7 @@ function-pythonic is a Crossplane composition function. You write one Python cla
 
 === "1. Nothing exists yet"
 
-    The subnet needs an ID that AWS has not assigned. function-pythonic holds the subnet back and says why in the status of the XR.
+    The subnet needs an ID that AWS has not assigned. function-pythonic sends the VPC to Crossplane, holds the subnet back, and says why in the status of the XR.
 
     ```yaml
     --8<-- "tests/examples-cli/vpc/render.yaml:2:18"

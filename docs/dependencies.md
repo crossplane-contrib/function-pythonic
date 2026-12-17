@@ -59,7 +59,7 @@ To avoid the replay, turn it off at one of these levels:
 
 | Setting | Applies to | Default |
 | --- | --- | --- |
-| `--no-usages-replay-deletion` | All compositions | `--usages-replay-deletion` |
+| `--usages-replay-deletion` or `--no-usages-replay-deletion` | All compositions | `--usages-replay-deletion` |
 | `self.usagesReplayDeletion` | All resources of the composite | The command line value |
 | `resource.usagesReplayDeletion` | All Usages generated for the resource | The composite's value |
 

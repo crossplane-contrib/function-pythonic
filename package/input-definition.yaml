@@ -28,15 +28,15 @@ spec:
             description: Crossplane Composition Pipeline Function Input Kind
           step:
             type: string
-            description: Optional step name used in logging
+            description: Name of this step's state in the pipeline context, default is a hash of the script
           writeConnectionSecretToRef:
             type: object
             properties:
               resourceName:
-                description: 'Composed resource name to use, default: pythonic-connection-secret'
+                description: 'Composed resource name of the connection secret, default: connection-secret'
                 type: string
               name:
-                description: Name of the connection secret. If not specified, defaults to {xr-name}-connection
+                description: Name of the connection secret. If not specified, no connection secret is composed
                 type: string
               namespace:
                 description: |-

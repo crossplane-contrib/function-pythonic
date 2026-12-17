@@ -52,7 +52,7 @@ In the tables on this page, a *value* is a wrapped Kubernetes field that can be 
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `self.ttl` | Number | `60` | Seconds that Crossplane may reuse the response. An `int` or a `float`. Other types raise `TypeError`. |
+| `self.ttl` | Number | `60` | Seconds that Crossplane may cache this response instead of calling the function again. Must be an `int` or a `float`, so convert a value with `int()` first. Other types raise `TypeError`. |
 | `self.autoReady` | Boolean | `True` | Check the [readiness](how-it-works.md#readiness) of composed resources. |
 | `self.usages` | Boolean | `False` | Generate [Usages](dependencies.md#protect-dependencies-on-delete) for dependencies. |
 | `self.usagesReplayDeletion` | Boolean | `--usages-replay-deletion` | The `replayDeletion` of generated Usages. |
@@ -99,11 +99,11 @@ All arguments are optional. You can swap the first two. The call clears what was
 | `resource.spec` | Value | The desired spec. |
 | `resource.data` | Value | The desired data, for ConfigMaps and Secrets. |
 | `resource.type` | Value | The desired type of a Secret. |
-| `resource.externalName` | Value | The `crossplane.io/external-name` annotation. If it is not set, the observed name is read and kept. |
+| `resource.externalName` | Value | The `crossplane.io/external-name` annotation. If the desired resource does not set it, the observed annotation is copied. |
 | `resource.status` | Value | The observed status. Read only. |
 | `resource.conditions` | [Conditions](#conditions) | The observed conditions. Read only. |
 | `resource.connection` | Map | The observed connection details. |
-| `resource.observed` | Value | The whole observed resource. It is falsey until the resource exists. |
+| `resource.observed` | Value | The whole observed resource. It is falsy until the resource exists. |
 | `resource.desired` | Value | The whole desired resource. |
 | `resource.ready` | Boolean or value | The readiness. See [How it works](how-it-works.md#readiness). |
 
@@ -121,38 +121,38 @@ These settings override the composite's setting for one resource. Their default 
 
 `self.requireds` holds requests for existing resources by name. [Read existing resources](required-resources.md) shows how to use it.
 
-Call an entry to set the request:
+Call an entry to set the request. The call returns the entry:
 
 ```python
-self.requireds.vpc(kind, apiVersion, namespace, name, labels)
+vpcs = self.requireds.vpcs(kind, apiVersion, namespace, name, labels)
 ```
 
 All arguments are optional, and you can swap the first two. A request is sent when both the kind and the API version are set.
 
-The entry acts as a list of the resources that were found. It supports indexes, `len`, and iteration. It is falsey when nothing was found.
+The entry acts as a list of the resources that were found. It supports indexes, `len`, and iteration. It is falsy when nothing was found.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `requireds.name` | String | The name in `self.requireds`. |
-| `requireds.apiVersion`, `requireds.kind` | String | The type to match. |
-| `requireds.namespace` | String | The namespace to match. |
-| `requireds.matchName` | String | The resource name to match. |
-| `requireds.matchLabels` | Map | The labels to match. |
+| `vpcs.name` | String | The name in `self.requireds`. |
+| `vpcs.apiVersion`, `vpcs.kind` | String | The type to match. |
+| `vpcs.namespace` | String | The namespace to match. |
+| `vpcs.matchName` | String | The resource name to match. |
+| `vpcs.matchLabels` | Map | The labels to match. |
 
 ### One required resource
 
-Each item in the list is read only.
+Each item in the list, such as `vpc = vpcs[0]`, is read only.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `required.name` | String | The name in `self.requireds`. |
-| `required.apiVersion`, `required.kind` | Value | The type. |
-| `required.metadata` | Value | The metadata. The resource's own name is `required.metadata.name`. |
-| `required.spec`, `required.status` | Value | The spec and the status. |
-| `required.data`, `required.type` | Value | The data and the type of a ConfigMap or Secret. |
-| `required.conditions` | [Conditions](#conditions) | The conditions. |
-| `required.connection` | Map | The connection details. |
-| `required.observed` | Value | The whole resource. |
+| `vpc.name` | String | The name in `self.requireds`. |
+| `vpc.apiVersion`, `vpc.kind` | Value | The type. |
+| `vpc.metadata` | Value | The metadata. The resource's own name is `vpc.metadata.name`. |
+| `vpc.spec`, `vpc.status` | Value | The spec and the status. |
+| `vpc.data`, `vpc.type` | Value | The data and the type of a ConfigMap or Secret. |
+| `vpc.conditions` | [Conditions](#conditions) | The conditions. |
+| `vpc.connection` | Map | The connection details. |
+| `vpc.observed` | Value | The whole resource. |
 
 ## Schemas
 
@@ -162,11 +162,11 @@ Each item in the list is read only.
 schema = self.schemas.vpc("VPC", "ec2.aws.m.upbound.io/v1beta1")
 ```
 
-Attributes and keys read the schema itself, so `schema.properties.spec` is the schema of the spec. The entry is falsey until Crossplane supplies the schema. `schema.name`, `schema.apiVersion`, and `schema.kind` are the request.
+Attributes and keys read the schema itself, so `schema.properties.spec` is the schema of the spec. The entry is falsy until Crossplane supplies the schema. `schema.name`, `schema.apiVersion`, and `schema.kind` are the request.
 
 ## Conditions
 
-`self.conditions`, `resource.conditions`, and `required.conditions` hold conditions by type. Only the composite's conditions can be changed. For the others, an assignment raises `ValueError`.
+`self.conditions`, `resource.conditions`, and the `conditions` of a required resource hold conditions by type. Only the composite's conditions can be changed. For the others, an assignment raises `ValueError`.
 
 Iteration yields the conditions, sorted by type. The composite's conditions include the ones that are only observed.
 
@@ -183,7 +183,7 @@ self.conditions.DatabaseReady(reason, message, status, claim)
 | `condition.reason` | String | A PascalCase reason for programs to read. |
 | `condition.message` | String | Details for people to read. |
 | `condition.lastTransitionTime` | datetime | The last change of the status. Read only. |
-| `condition.claim` | Boolean | Also set the condition on the claim. Crossplane v1 only. |
+| `condition.claim` | Boolean | Also set the condition on the claim, if the XR has one. |
 
 ## Results
 
@@ -195,14 +195,14 @@ self.results.warning(reason, message, claim)
 self.results.fatal(reason, message, claim)
 ```
 
-A fatal result stops the composition. `self.results` supports indexes, `len`, and iteration.
+After a fatal result, Crossplane applies none of the changes from this run. `compose` keeps running. `self.results` supports indexes, `len`, and iteration.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `result.info`, `result.warning`, `result.fatal` | Boolean | The severity. |
 | `result.reason` | String | A PascalCase reason for programs to read. |
 | `result.message` | String | Details for people to read. |
-| `result.claim` | Boolean | Also report the result on the claim. Crossplane v1 only. |
+| `result.claim` | Boolean | Also report the result on the claim, if the XR has one. |
 
 ## Connection details
 
@@ -228,7 +228,7 @@ Both support `len`, `in`, and iteration over `(name, value)` pairs.
 
 ## Capabilities
 
-`self.capabilities` is falsey when the Crossplane version does not report capabilities. Each field is then `None`.
+`self.capabilities` is falsy when the Crossplane version does not report capabilities. Each field is then `None`.
 
 | Field | Crossplane can |
 | --- | --- |

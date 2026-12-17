@@ -15,7 +15,7 @@ Every example is in the [examples directory](https://github.com/crossplane-contr
 | Example | Shows |
 | --- | --- |
 | [eks-cluster](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/eks-cluster) | A full AWS network and EKS cluster, with helper methods and Usages |
-| [aks-cluster](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/aks-cluster) | An AKS cluster with its Python in ConfigMaps |
+| [aks-cluster](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/aks-cluster) | An AKS cluster on Crossplane v1, with its classes in ConfigMaps |
 | [import-existing-vpc](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/import-existing-vpc) | Asynchronous calls to AWS to find and import a VPC |
 
 ## Features
@@ -25,7 +25,7 @@ Every example is in the [examples directory](https://github.com/crossplane-contr
 | [usages-extra](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/usages-extra) | A Usage for a resource that the composition did not create |
 | [connections](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/connections) | Connection details and credentials |
 | [connection-details-composition](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/connection-details-composition) | Connection details on Crossplane v2 |
-| [helm-copy-secret](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/helm-copy-secret) | A class in a ConfigMap, deployed with Kustomize |
+| [helm-copy-secret](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/helm-copy-secret) | A vcluster Helm release whose kubeconfig is copied into an Argo CD cluster Secret, with the class in a ConfigMap |
 | [filing-system](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/filing-system) | A class in a mounted file |
 | [inlined](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples/inlined) | Code in the XR |
 

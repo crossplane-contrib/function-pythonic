@@ -36,22 +36,23 @@ The composite's `ResourcesComposed` condition lists the resources that have unkn
 
 ## Keep unknowns intact
 
-An unknown does its job only while it is still an unknown. Converting it to a plain Python value erases it:
+An unknown does its job only while it is still an unknown. Converting it to a plain Python value erases it. An f-string converts it, so this line does not make the subnet wait. Until the VPC exists, the tag contains `<<UNKNOWN>>`:
 
 ```python
-# The subnet waits for the ID.
-subnet.spec.forProvider.vpcId = vpc.status.atProvider.id
-
-# The subnet is created at once, with a name that contains "<<UNKNOWN>>".
-subnet.spec.forProvider.name = f"subnet-of-{vpc.status.atProvider.id}"
+subnet.spec.forProvider.tags.Name = f"{vpc.status.atProvider.id}-public"
 ```
 
-When you must compute with a value, test that it is present first:
+To compute with a value, test that it is present first. To keep the dependency, assign the unknown itself when it is missing:
 
 ```python
-if vpc.status.atProvider.id:
-    subnet.spec.forProvider.name = f"subnet-of-{vpc.status.atProvider.id}"
+vpcId = vpc.status.atProvider.id
+if vpcId:
+    subnet.spec.forProvider.tags.Name = f"{vpcId}-public"
+else:
+    subnet.spec.forProvider.tags.Name = vpcId  # still unknown, so the subnet waits
 ```
+
+Without the `else` branch, the subnet is created at once without the tag, and the tag is added later.
 
 Truthiness means *present*, not *true*. A stored `false`, `0`, or `""` is truthy. Test flags with `self.spec.enabled == True`. The [truthiness table](protobuf.md#truthiness-and-conversions) lists every case.
 
@@ -63,7 +64,7 @@ Crossplane marks an XR ready when all its composed resources are ready. function
 - CronJobs, DaemonSets, Deployments, HorizontalPodAutoscalers, Ingresses, Jobs, PersistentVolumeClaims, Pods, ReplicaSets, Services, and StatefulSets each have their own check.
 - All other kinds are ready when their `Ready` condition is true.
 
-Assign `resource.ready` to decide for yourself, or set `autoReady` to `False` on the resource or the composite to turn the checks off.
+Assign `resource.ready` to decide for yourself, or set `autoReady` to `False` on the resource or the composite to turn the checks off. With the checks off, a resource is ready only when your code says so.
 
 ## Repeated passes
 
