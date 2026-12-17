@@ -1,0 +1,18 @@
+---
+apiVersion: example.crossplane.io/v1
+kind: Hello
+metadata:
+  name: world
+  namespace: default
+status:
+  conditions:
+  - lastTransitionTime: '2026-01-01T00:00:00Z'
+    reason: Available
+    status: 'True'
+    type: Ready
+  - lastTransitionTime: '2026-01-01T00:00:00Z'
+    message: All resources are composed
+    reason: AllComposed
+    status: 'True'
+    type: ResourcesComposed
+  greeting: Hello, World!

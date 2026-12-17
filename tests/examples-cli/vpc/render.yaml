@@ -1,0 +1,40 @@
+---
+apiVersion: example.crossplane.io/v1
+kind: Network
+metadata:
+  name: demo
+  namespace: default
+status:
+  conditions:
+  - lastTransitionTime: '2026-01-01T00:00:00Z'
+    message: 'Unready resources: vpc'
+    reason: Creating
+    status: 'False'
+    type: Ready
+  - lastTransitionTime: '2026-01-01T00:00:00Z'
+    message: 'Desired resources with unknowns: subnet'
+    reason: DesiredUnknowns
+    status: 'False'
+    type: ResourcesComposed
+---
+apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: VPC
+metadata:
+  annotations:
+    crossplane.io/composition-resource-name: vpc
+  generateName: demo-
+  labels:
+    crossplane.io/composite: demo
+  namespace: default
+  ownerReferences:
+  - apiVersion: example.crossplane.io/v1
+    blockOwnerDeletion: true
+    controller: true
+    kind: Network
+    name: demo
+    uid: ''
+ready: null
+spec:
+  forProvider:
+    cidrBlock: 10.0.0.0/16
+    region: us-east-1

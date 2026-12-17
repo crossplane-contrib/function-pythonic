@@ -1,0 +1,7 @@
+apiVersion: example.crossplane.io/v1
+kind: Network
+metadata:
+  namespace: default
+  name: demo
+spec:
+  region: us-east-1

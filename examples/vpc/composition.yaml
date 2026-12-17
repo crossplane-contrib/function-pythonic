@@ -1,0 +1,31 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: networks.example.crossplane.io
+spec:
+  compositeTypeRef:
+    apiVersion: example.crossplane.io/v1
+    kind: Network
+  mode: Pipeline
+  pipeline:
+  - step: compose-network
+    functionRef:
+      name: function-pythonic
+    input:
+      apiVersion: pythonic.fn.crossplane.io/v1alpha1
+      kind: Composite
+      composite: |
+        # --8<-- [start:python]
+        class NetworkComposite(BaseComposite):
+          def compose(self):
+            vpc = self.resources.vpc('VPC', 'ec2.aws.m.upbound.io/v1beta1')
+            vpc.spec.forProvider.region = self.spec.region
+            vpc.spec.forProvider.cidrBlock = '10.0.0.0/16'
+
+            subnet = self.resources.subnet('Subnet', 'ec2.aws.m.upbound.io/v1beta1')
+            subnet.spec.forProvider.region = self.spec.region
+            subnet.spec.forProvider.vpcId = vpc.status.atProvider.id
+            subnet.spec.forProvider.cidrBlock = '10.0.0.0/20'
+
+            self.status.vpcId = vpc.status.atProvider.id
+        # --8<-- [end:python]

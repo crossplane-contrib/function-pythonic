@@ -1,0 +1,78 @@
+composite:
+  apiVersion: example.crossplane.io/v1
+  kind: Network
+  status:
+    conditions:
+    - lastTransitionTime: '2026-01-01T00:00:00Z'
+      message: 'Unready resources: subnet,vpc'
+      reason: Creating
+      status: 'False'
+      type: Ready
+    - lastTransitionTime: '2026-01-01T00:00:00Z'
+      message: 'Desired resources with unknowns: subnet'
+      reason: DesiredUnknowns
+      status: 'False'
+      type: ResourcesComposed
+connection:
+  apiVersion: render.crossplane.io/v1beta1
+  kind: Connection
+  values: {}
+context:
+  apiVersion: render.crossplane.io/v1beta1
+  kind: Context
+  values:
+    _pythonic:
+      compose-network:
+        iteration: 1
+    iteration: 1
+resources:
+- apiVersion: ec2.aws.m.upbound.io/v1beta1
+  kind: Subnet
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: subnet
+    generateName: demo-
+    labels:
+      crossplane.io/composite: demo
+    namespace: default
+    ownerReferences:
+    - apiVersion: example.crossplane.io/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Network
+      name: demo
+      uid: ''
+  ready: null
+  spec:
+    forProvider:
+      cidrBlock: 10.0.0.0/20
+      region: us-east-1
+      vpcId: UNKNOWN:vpc.status.atProvider.id
+- apiVersion: ec2.aws.m.upbound.io/v1beta1
+  kind: VPC
+  metadata:
+    annotations:
+      crossplane.io/composition-resource-name: vpc
+    generateName: demo-
+    labels:
+      crossplane.io/composite: demo
+    namespace: default
+    ownerReferences:
+    - apiVersion: example.crossplane.io/v1
+      blockOwnerDeletion: true
+      controller: true
+      kind: Network
+      name: demo
+      uid: ''
+  ready: null
+  spec:
+    forProvider:
+      cidrBlock: 10.0.0.0/16
+      region: us-east-1
+results:
+- apiVersion: render.crossplane.io/v1beta1
+  kind: Result
+  message: 'Desired resources with unknowns: subnet'
+  reason: DesiredUnknowns
+  severity: SEVERITY_NORMAL
+  step: compose-network

@@ -1,0 +1,14 @@
+apiVersion: ec2.aws.m.upbound.io/v1beta1
+kind: VPC
+metadata:
+  namespace: default
+  name: demo-vpc
+  annotations:
+    crossplane.io/composition-resource-name: vpc
+status:
+  atProvider:
+    id: vpc-0123456789abcdef0
+  conditions:
+  - type: Ready
+    status: 'True'
+    reason: Available
