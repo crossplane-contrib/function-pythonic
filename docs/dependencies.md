@@ -23,7 +23,7 @@ karpenter.spec.forProvider.namespace = "karpenter"
 
 The `karpenter` release is held back until `crds` is ready. Set `crds.ready` before the call if the [automatic readiness check](how-it-works.md#readiness) is not the right test.
 
-To wait for a field instead of readiness, pass the field as the second argument: `karpenter.addDependency(crds, crds.status.atProvider.state)`. The field must be a string, because it is stored in an annotation.
+To wait for a field instead of readiness, pass the field as the second argument: `karpenter.addDependency(crds, crds.status.atProvider.state)`.
 
 ## Decide what happens when a value disappears
 

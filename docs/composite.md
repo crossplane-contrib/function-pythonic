@@ -111,7 +111,7 @@ These settings override the composite's setting for one resource. Their default 
 
 `resource.addDependency(other, field)`
 
-:   Holds this resource back until `other` is ready. If you pass `field`, it waits for that field of `other` instead, which must be a string. The dependency is recorded in a `pythonic.dependency/<name>` annotation.
+:   Holds this resource back until `other` is ready. If you pass `field`, it waits for that field of `other` instead. The dependency is recorded in a `pythonic.dependency/<name>` annotation.
 
 `resource.setReadyCondition(type='Ready')`
 
