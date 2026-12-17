@@ -505,18 +505,24 @@ class Resource:
                     dependency = False
                 resource.ready = dependency
         elif field is None:
-            field = _notset
+            dependency = True
         else:
             dependency = field
         if not isinstance(dependency, (protobuf.FieldMessage, protobuf.Value)):
-            if field:
+            if dependency:
                 dependency = resource.observed.metadata.name
             else:
                 if not resource.observed.metadata.name:
                     dependency = resource.observed.metadata.name
                 else:
                     dependency = resource.status.notReady
-        self.metadata.annotations[f"pythonic.dependency/{resource.name}"] = dependency
+        key = f"pythonic.dependency/{resource.name}"
+        self.metadata.annotations[key] = dependency
+        annotation = self.metadata.annotations[key]
+        if annotation._kind not in ("string_value", "Unknown"):
+            # Annotation values must be strings. Converting in place keeps the
+            # dependency that usages are generated from.
+            annotation._value.string_value = str(annotation)
 
 
 class Requireds:

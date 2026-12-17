@@ -413,6 +413,28 @@ def test_add_dependency_not_ready():
     assert not b.metadata.annotations["pythonic.dependency/a"]
 
 
+def test_add_dependency_ready_false():
+    xr = composite(
+        {"observed": {"resources": {"a": {"resource": {"metadata": {"name": "a"}}}}}}
+    )
+    a = xr.resources.a("v1", "ConfigMap")
+    a.ready = False
+    b = xr.resources.b("v1", "ConfigMap")
+    b.addDependency(a)
+    assert not b.metadata.annotations["pythonic.dependency/a"]
+
+
+def test_add_dependency_no_ready_condition():
+    xr = composite(
+        {"observed": {"resources": {"a": {"resource": {"metadata": {"name": "a"}}}}}}
+    )
+    a = xr.resources.a("example.org/v1", "Thing")
+    b = xr.resources.b("v1", "ConfigMap")
+    b.addDependency(a)
+    assert a.ready is False
+    assert not b.metadata.annotations["pythonic.dependency/a"]
+
+
 def test_add_dependency_none_field():
     xr = composite(
         {"observed": {"resources": {"a": {"resource": {"metadata": {"name": "a"}}}}}}
@@ -436,6 +458,14 @@ def test_add_dependency_field():
     b = xr.resources.b("v1", "ConfigMap")
     b.addDependency(a, a.status.atProvider.id)
     assert b.metadata.annotations["pythonic.dependency/a"] == "id-1"
+
+
+def test_add_dependency_unknown_field():
+    xr = composite()
+    a = xr.resources.a("example.org/v1", "Thing")
+    b = xr.resources.b("v1", "ConfigMap")
+    b.addDependency(a, a.status.atProvider.revision)
+    assert not b.metadata.annotations["pythonic.dependency/a"]
 
 
 # Requireds
