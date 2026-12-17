@@ -1,0 +1,65 @@
+request:
+  observed:
+    resources:
+      crds:
+        resource:
+          metadata:
+            name: pytest-crds
+          status:
+            atProvider:
+              revision: 1
+      karpenter:
+        resource:
+          metadata:
+            name: pytest-karpenter
+  input:
+    step: pytest
+    composite: |
+      class UsagesComposite(BaseComposite):
+        def compose(self):
+          self.usages = True
+          crds = self.resources.crds('Release', 'helm.crossplane.io/v1beta1')
+          crds.spec.forProvider.chart.name = 'karpenter-crd'
+          karpenter = self.resources.karpenter('Release', 'helm.crossplane.io/v1beta1')
+          karpenter.spec.forProvider.chart.name = 'karpenter'
+          karpenter.addDependency(crds, crds.status.atProvider.revision)
+
+response:
+  desired:
+    resources:
+      crds:
+        resource:
+          apiVersion: helm.crossplane.io/v1beta1
+          kind: Release
+          spec:
+            forProvider:
+              chart:
+                name: karpenter-crd
+      karpenter:
+        resource:
+          apiVersion: helm.crossplane.io/v1beta1
+          kind: Release
+          metadata:
+            annotations:
+              pythonic.dependency/crds: '1'
+          spec:
+            forProvider:
+              chart:
+                name: karpenter
+      karpenter_Release_pytest-crds:
+        resource:
+          apiVersion: protection.crossplane.io/v1beta1
+          kind: ClusterUsage
+          spec:
+            reason: metadata.annotations['pythonic.dependency/crds'] = status.atProvider.revision
+            replayDeletion: true
+            by:
+              apiVersion: helm.crossplane.io/v1beta1
+              kind: Release
+              resourceRef:
+                name: pytest-karpenter
+            of:
+              apiVersion: helm.crossplane.io/v1beta1
+              kind: Release
+              resourceRef:
+                name: pytest-crds
