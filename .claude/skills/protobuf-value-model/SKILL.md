@@ -23,7 +23,7 @@ The Hypothesis version is pinned in `uv.lock`.
 
 ### Randomized runs
 
-Set `VALUE_MODEL_RANDOM=true` to try new random sequences instead of the same 2000 every time. Pass `--hypothesis-seed=<n>` to make a random run repeatable. The `Value model` workflow, `.github/workflows/value-model.yaml`, runs this every day at 09:17 UTC with 20000 sequences, which takes about 2.5 minutes on GitHub's runner. You can also start it by hand with a chosen number of sequences and seed. The run's summary prints the command that replays it locally:
+Set `VALUE_MODEL_RANDOM=true` to try new random sequences instead of the same 2000 every time. Pass `--hypothesis-seed=<n>` to make a random run repeatable. The `Value model` workflow, `.github/workflows/value-model.yaml`, runs this every day at 09:17 UTC with 20000 sequences, which takes about 3.5 minutes on GitHub's runner. You can also start it by hand with a chosen number of sequences and seed. The run's summary prints the command that replays it locally:
 
 ```sh
 VALUE_MODEL_RANDOM=true VALUE_MODEL_EXAMPLES=20000 uv run poe verify-value-model --hypothesis-seed=<seed>

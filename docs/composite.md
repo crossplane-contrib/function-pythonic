@@ -1,312 +1,238 @@
-# composite.py Reference
+# Composite API
 
-`composite.py` defines the primary authoring model for function-pythonic. It provides:
-
-- `BaseComposite`: the base class your composition classes subclass.
-- Resource wrappers for composed and required resources.
-- Condition and result helpers.
-- Connection secret and connection-detail handling.
-- Convenience descriptors for TTL and ready state.
-
-## High-Level Model
-
-At runtime, function-pythonic instantiates your `BaseComposite` subclass with a
-`RunFunctionRequest`, then your `compose()` implementation mutates desired state via
-wrapper objects.
-
-Key object graph:
-- `self.request`: wrapped incoming request (read-oriented).
-- `self.response`: wrapped outgoing response (write-oriented).
-- `self.resources`: composed resource collection (`desired.resources`).
-- `self.requireds`: required/extra resource selectors and resolved items.
-- `self.conditions`: composite condition helpers.
-- `self.results`: function result helpers.
-
-## Core Descriptors
-
-## `TTL`
-
-Exposed as `BaseComposite.ttl`.
-
-- Getter reads `response.meta.ttl` and returns `int` or fractional `float`.
-- Setter accepts `int` or `float` and maps into `seconds`/`nanos`.
-- Invalid type raises `ValueError`.
-
-## `Ready`
-
-Exposed as `BaseComposite.ready`.
-
-- Getter maps protobuf ready enum to `True`, `False`, or `None`.
-- Setter writes protobuf ready enum:
-  - `True` -> `READY_TRUE`
-  - `False` -> `READY_FALSE`
-  - `None` -> `READY_UNSPECIFIED`
-
-## `ConnectionSecret`
-
-Exposed as `BaseComposite.connectionSecret`.
-
-- Crossplane v1:
-  - Reads from `spec.writeConnectionSecretToRef`.
-  - Setting to a different value raises `NotImplementedError`.
-- Crossplane v2:
-  - Reads/writes `input.writeConnectionSecretToRef` as a protobuf `Map` wrapper.
-
-## `Connection`
-
-Exposed as `BaseComposite.connection`; returns `_Connection`.
-
-- Manages `desired.composite.connection_details`.
-- In Crossplane v2, mirrors connection details into a composed `v1/Secret`.
-- Ignores non-string/unknown/`None` values when appropriate.
-
-## `BaseComposite`
-
-Subclass this class and implement:
-
-```python
-class MyComposite(BaseComposite):
-    def compose(self): ...
-```
-
-or async:
-
-```python
-class MyComposite(BaseComposite):
-    async def compose(self): ...
-```
-
-Initialization behavior:
-- Creates `self.request` (`protobuf.Message`) from input request.
-- Creates `self.response` with:
-  - copied `meta.tag`
-  - default TTL of 60s
-  - cloned `desired` and `context` from request
-- Selects `self.parameters` from:
-  - `observed.composite.resource.spec.parameters` for single-use composites
-  - otherwise `input.parameters`
-- Initializes:
-  - `self.credentials`
-  - `self.context`
-  - `self.environment` (`apiextensions.crossplane.io/environment`)
-  - `self.requireds`
-  - `self.resources`
-  - defaults: `autoReady=True`, `usages=False`, `unknownsFatal=False`,
-    `usagesReplayDeletion` from `--usages-replay-deletion` (default `True`)
-- Binds composite-focused shortcuts:
-  - `self.observed`, `self.desired`, `self.apiVersion`, `self.kind`,
-    `self.metadata`, `self.spec`, `self.status`
-  - `self.conditions`, `self.results`, `self.events` (`events` is deprecated alias)
-
-`compose()` in `BaseComposite` is abstract and raises `NotImplementedError`.
-
-## Credentials API
-
-## `Credentials`
-
-Collection wrapper around `request.credentials`.
-
-- Access: `self.credentials['name']` or `self.credentials.name`
-- Supports `bool`, `len`, `contains`, and iteration of `(name, Credential)`
-
-## `Credential`
-
-Wrapper around a single credential’s `credential_data.data`.
-
-- Access: `credential['key']` or `credential.key`
-- Supports `bool`, `len`, `contains`, and iteration of `(key, value)`
-
-## Composed Resource API
-
-## `Resources`
-
-Collection wrapper for `response.desired.resources`.
-
-- Access/create by name: `self.resources.vpc` or `self.resources['vpc']`
-- Assign raw resource object: `self.resources['x'] = resource`
-- Delete by name.
-- Iteration yields `(name, Resource)`
-
-Instances are cached by composition resource name.
-
-## `Resource`
-
-Represents one composed resource entry.
-
-Construction binds:
-- `observed` = `request.observed.resources[name].resource`
-- `desired` = `response.desired.resources[name].resource`
-- `conditions`, `connection`
-- toggles: `autoReady`, `usages`, `usagesReplayDeletion`, `unknownsFatal` (default `None`, inherit from composite)
-
-### `Resource(...)` call semantics
-
-`resource(kind?, apiVersion?, namespace?, name?)`:
-- Clears desired resource (`self.desired()`).
-- Supports swapped first two args when first arg looks like `apiVersion`.
-- Optionally sets `metadata.namespace` and `metadata.name`.
-- Returns `self`.
-
-### Key properties
-
-- `apiVersion`, `kind`, `metadata`, `spec`, `type`, `data` map to desired resource.
-- `status` is read from observed resource status.
-- `externalName` reads desired annotation, falls back to observed annotation, and
-  writes back into desired.
-
-### Ready behavior
-
-- `ready` getter:
-  - returns cached explicit value if set
-  - otherwise maps desired ready enum
-  - if unspecified and auto-ready is enabled, computes via `auto_ready.resource_ready()`
-    and sets desired ready true when determined.
-- `ready` setter writes ready enum similarly to composite-level setter.
-
-### Methods
-
-- `setReadyCondition(type='Ready')`:
-  - reads `conditions[type]`
-  - if condition true -> `ready` set to observed name
-  - else sets `ready` to a `status.not<type>Condition...` path
-- `addDependency(resource, field=_notset)`:
-  - Adds explicit dependency annotation:
-    `metadata.annotations["pythonic.dependency/<resource.name>"] = <field>`
-  - If field omitted, derives from dependent resource readiness.
-  - Converts non-wrapper truthy/falsey values into observed-name or status-based tokens.
-
-## Required Resource API
-
-## `Requireds`
-
-Collection wrapper for required resources.
-
-- Crossplane v1 uses `extra_resources`.
-- Crossplane v2 uses `required_resources`.
-- Supports `bool`, `len`, `contains`, iteration of `(name, RequiredResources)`.
-
-## `RequiredResources`
-
-Selector + resolved-items wrapper for a named required resource request.
-
-- Callable reset/update:
-  - `required(kind?, apiVersion?, namespace?, name?, labels?)`
-- Selector properties:
-  - `apiVersion`, `kind`, `namespace`, `matchName`, `matchLabels`
-- Resolved results:
-  - index access `required[ix] -> RequiredResource`
-  - `bool`, `len`, iteration
-
-`matchLabels` setter accepts mapping-like iteration or `(key, value)` pairs.
-
-## `RequiredResource`
-
-Read-only wrapper for one returned required resource item.
-
-Fields:
-- `name`, `ix`
-- `observed`, `apiVersion`, `kind`, `metadata`, `spec`, `type`, `data`, `status`
-- `conditions`, `connection`
-
-Truthiness reflects existence of `observed`.
-
-## Conditions API
-
-## `Conditions`
-
-Wrapper for condition access on composite/resource/required resource.
-
-- Access by type: `conditions['Ready']` or `conditions.Ready`
-- Supports `bool`, `len`, iteration
-- Merges condition types from observed and response (when response exists)
-
-## `Condition`
-
-Represents one condition type. Subclasses `protobuf.ProtobufValue`.
-
-`_protobuf_value` serialization includes:
-- `type`, `status`, `reason`, `message`, optional RFC3339 `lastTransitionTime`.
-
-Mutation:
-- `condition(reason=?, message=?, status=?, claim=?)` updates in one call.
-- `status` maps between bool/unknown and protobuf status enums.
-- `reason`, `message` read/write strings.
-- `lastTransitionTime` reads from observed condition timestamp (read-only).
-- `claim` toggles target:
-  - composite only
-  - composite + claim
-  - unspecified
-
-Creation rules:
-- If response exists, setting fields creates condition entry when missing.
-- Without response, creation is disallowed (`ValueError: Condition is read only`).
-
-## Results API
-
-## `Results`
-
-Wrapper for `response.results`.
-
-Factory methods:
-- `info(reason?, message?, claim?)`
-- `warning(reason?, message?, claim?)`
-- `fatal(reason?, message?, claim?)`
-
-Also supports `bool`, `len`, index, and iteration.
-
-## `Result`
-
-Wrapper around one result entry.
-
-Properties:
-- severity flags: `info`, `warning`, `fatal`
-- `reason`
-- `message`
-- `claim` target (composite vs composite+claim vs unspecified)
-
-A `Result()` without backing entry is falsey and ignores setters.
-
-## `_Connection`
-
-Internal helper returned by `BaseComposite.connection`.
-
-Behavior:
-- Reads/writes composite connection details map.
-- `observed` exposes observed connection details.
-- `__call__(**kwargs)` clears and resets connection details.
-- On v2, keeps a composed secret resource synchronized:
-  - secret name defaults to `connection-secret` or `connectionSecret.resourceName`
-  - sets type `connection.crossplane.io/v1alpha1`
-  - base64-encodes values into `secret.data`
-  - removes secret when last key removed
-- For cluster-scoped XR without secret namespace, emits fatal result:
-  - reason: `ConnectionNoNamespace`
-  - message: `Cluster scoped XR must specify connection secret namespace`
-
-## Minimal Example
+A composition is a subclass of `BaseComposite` with a `compose` method. The method can be `async`:
 
 ```python
 from crossplane.pythonic import BaseComposite
 
 
-class ExampleComposite(BaseComposite):
-    def compose(self):
-        bucket = self.resources.bucket("Bucket", "s3.aws.crossplane.io/v1beta1")
+class BucketComposite(BaseComposite):
+    async def compose(self):
+        bucket = self.resources.bucket("Bucket", "s3.aws.m.upbound.io/v1beta1")
         bucket.spec.forProvider.region = self.spec.region
-
-        # propagate observed id when available
-        self.status.bucketId = bucket.status.atProvider.id
-
-        # optional condition/result
-        self.conditions.BucketReady("Available", "Bucket is ready", True)
-        self.results.info("Composed", "Bucket desired state generated")
+        self.status.bucketArn = bucket.status.atProvider.arn
 ```
 
-## Crossplane v1 vs v2 Differences in This Module
+In the tables on this page, a *value* is a wrapped Kubernetes field that can be unknown. See [Values and messages](protobuf.md).
 
-- Required resources:
-  - v1: `extra_resources`
-  - v2: `required_resources`
-- Connection secret handling:
-  - v1: relies on XR `writeConnectionSecretToRef`, no write-through override
-  - v2: allows `connectionSecret` overrides and manages composed secret mirror
+## `BaseComposite`
+
+### The composite resource
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `self.apiVersion` | Value | The observed API version. |
+| `self.kind` | Value | The observed kind. |
+| `self.metadata` | Value | The observed metadata. |
+| `self.spec` | Value | The observed spec. |
+| `self.status` | Value | The desired status. To read the observed status, use `self.observed.status`. |
+| `self.conditions` | [Conditions](#conditions) | The conditions of the composite. |
+| `self.results` | [Results](#results) | The results to report as events. |
+| `self.connection` | [Connection](#connection-details) | The connection details to write. |
+| `self.connection.observed` | Map | The observed connection details. |
+| `self.connectionSecret` | Value | The `name`, `namespace`, and `resourceName` of the connection Secret. |
+| `self.ready` | Boolean or value | The readiness of the composite. `None` means undecided. |
+| `self.observed` | Value | The whole observed composite. |
+| `self.desired` | Value | The whole desired composite. |
+
+### Resources and inputs
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `self.resources` | [Resources](#composed-resources) | The composed resources. |
+| `self.requireds` | [Requireds](#required-resources) | Existing cluster resources to read. |
+| `self.schemas` | [Schemas](#schemas) | OpenAPI schemas to read. |
+| `self.parameters` | Value | The `parameters` of the [function input](function-input.md). |
+| `self.credentials` | [Credentials](#credentials) | The credentials of the pipeline step. |
+| `self.context` | Value | The pipeline context, shared with later steps. |
+| `self.environment` | Value | The `apiextensions.crossplane.io/environment` entry of the context. |
+| `self.capabilities` | [Capabilities](#capabilities) | What this version of Crossplane supports. |
+
+### Settings
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `self.ttl` | Number | `60` | Seconds that Crossplane may cache this response instead of calling the function again. Must be an `int` or a `float`, so convert a value with `int()` first. Other types raise `TypeError`. |
+| `self.autoReady` | Boolean | `True` | Check the [readiness](how-it-works.md#readiness) of composed resources. |
+| `self.usages` | Boolean | `False` | Generate [Usages](dependencies.md#protect-dependencies-on-delete) for dependencies. |
+| `self.usagesReplayDeletion` | Boolean | `--usages-replay-deletion` | The `replayDeletion` of generated Usages. |
+| `self.unknownsFatal` | Boolean | `False` | Stop the composition when an existing resource gets an unknown value. |
+
+### Low-level access
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `self.request` | [Message](protobuf.md#message) | The RunFunctionRequest. Read only. |
+| `self.response` | [Message](protobuf.md#message) | The RunFunctionResponse. |
+| `self.logger` | Logger | A Python logger that writes to the function's output. |
+
+### Operations
+
+A Crossplane Operation can also run a class. There is no composite resource in that case. These fields apply:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `self.output` | Value | The output of the operation step. |
+| `self.watched` | [Required resource](#one-required-resource) | The resource that triggered a WatchOperation. |
+
+## Composed resources
+
+`self.resources` holds the composed resources by name. `self.resources.vpc` and `self.resources['vpc']` are the same resource. It supports `len`, `in`, `del`, and iteration over `(name, resource)` pairs.
+
+### Define a resource
+
+Call a resource to set its type:
+
+```python
+self.resources.vpc(kind, apiVersion, namespace, name)
+```
+
+All arguments are optional. You can swap the first two. The call clears what was set before and returns the resource.
+
+### `Resource`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `resource.name` | String | The name in `self.resources`. |
+| `resource.apiVersion`, `resource.kind` | Value | The desired type. |
+| `resource.metadata` | Value | The desired metadata. |
+| `resource.spec` | Value | The desired spec. |
+| `resource.data` | Value | The desired data, for ConfigMaps and Secrets. |
+| `resource.type` | Value | The desired type of a Secret. |
+| `resource.externalName` | Value | The `crossplane.io/external-name` annotation. If the desired resource does not set it, the observed annotation is copied. |
+| `resource.status` | Value | The observed status. Read only. |
+| `resource.conditions` | [Conditions](#conditions) | The observed conditions. Read only. |
+| `resource.connection` | Map | The observed connection details. |
+| `resource.observed` | Value | The whole observed resource. It is falsy until the resource exists. |
+| `resource.desired` | Value | The whole desired resource. |
+| `resource.ready` | Boolean or value | The readiness. See [How it works](how-it-works.md#readiness). |
+
+These settings override the composite's setting for one resource. Their default is `None`, which means to use the composite's value: `resource.autoReady`, `resource.usages`, `resource.usagesReplayDeletion`, and `resource.unknownsFatal`.
+
+`resource.addDependency(other, field)`
+
+:   Holds this resource back until `other` is ready. If you pass `field`, it waits for that field of `other` instead. The dependency is recorded in a `pythonic.dependency/<name>` annotation.
+
+`resource.setReadyCondition(type='Ready')`
+
+:   Sets `resource.ready` from the observed condition of that type.
+
+## Required resources
+
+`self.requireds` holds requests for existing resources by name. [Read existing resources](required-resources.md) shows how to use it.
+
+Call an entry to set the request. The call returns the entry:
+
+```python
+vpcs = self.requireds.vpcs(kind, apiVersion, namespace, name, labels)
+```
+
+All arguments are optional, and you can swap the first two. A request is sent when both the kind and the API version are set.
+
+The entry acts as a list of the resources that were found. It supports indexes, `len`, and iteration. It is falsy when nothing was found.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `vpcs.name` | String | The name in `self.requireds`. |
+| `vpcs.apiVersion`, `vpcs.kind` | String | The type to match. |
+| `vpcs.namespace` | String | The namespace to match. |
+| `vpcs.matchName` | String | The resource name to match. |
+| `vpcs.matchLabels` | Map | The labels to match. |
+
+### One required resource
+
+Each item in the list, such as `vpc = vpcs[0]`, is read only.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `vpc.name` | String | The name in `self.requireds`. |
+| `vpc.apiVersion`, `vpc.kind` | Value | The type. |
+| `vpc.metadata` | Value | The metadata. The resource's own name is `vpc.metadata.name`. |
+| `vpc.spec`, `vpc.status` | Value | The spec and the status. |
+| `vpc.data`, `vpc.type` | Value | The data and the type of a ConfigMap or Secret. |
+| `vpc.conditions` | [Conditions](#conditions) | The conditions. |
+| `vpc.connection` | Map | The connection details. |
+| `vpc.observed` | Value | The whole resource. |
+
+## Schemas
+
+`self.schemas` holds requests for OpenAPI schemas by name. Call an entry with the kind and the API version:
+
+```python
+schema = self.schemas.vpc("VPC", "ec2.aws.m.upbound.io/v1beta1")
+```
+
+Attributes and keys read the schema itself, so `schema.properties.spec` is the schema of the spec. The entry is falsy until Crossplane supplies the schema. `schema.name`, `schema.apiVersion`, and `schema.kind` are the request.
+
+## Conditions
+
+`self.conditions`, `resource.conditions`, and the `conditions` of a required resource hold conditions by type. Only the composite's conditions can be changed. For the others, an assignment raises `ValueError`.
+
+Iteration yields the conditions, sorted by type. The composite's conditions include the ones that are only observed.
+
+Call a condition to set it:
+
+```python
+self.conditions.DatabaseReady(reason, message, status, claim)
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `condition.type` | String | The condition type. |
+| `condition.status` | Boolean | `True`, `False`, or `None` for an unknown status. |
+| `condition.reason` | String | A PascalCase reason for programs to read. |
+| `condition.message` | String | Details for people to read. |
+| `condition.lastTransitionTime` | datetime | The last change of the status. Read only. |
+| `condition.claim` | Boolean | Also set the condition on the claim, if the XR has one. |
+
+## Results
+
+`self.results` reports results, which Crossplane turns into events. These methods add one and return it:
+
+```python
+self.results.info(reason, message, claim)
+self.results.warning(reason, message, claim)
+self.results.fatal(reason, message, claim)
+```
+
+After a fatal result, Crossplane applies none of the changes from this run. `compose` keeps running. `self.results` supports indexes, `len`, and iteration.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `result.info`, `result.warning`, `result.fatal` | Boolean | The severity. |
+| `result.reason` | String | A PascalCase reason for programs to read. |
+| `result.message` | String | Details for people to read. |
+| `result.claim` | Boolean | Also report the result on the claim, if the XR has one. |
+
+## Connection details
+
+`self.connection` holds the composite's connection details by key. Values are strings. `None` and unknown values are ignored. Call it to replace all details: `self.connection(username='admin')`.
+
+On Crossplane v2, function-pythonic composes a Secret with the details when `self.connectionSecret.name` is set:
+
+- The composed resource name is `self.connectionSecret.resourceName`, or `connection-secret`.
+- The type of the Secret is `connection.crossplane.io/v1alpha1`.
+- A cluster-scoped XR without `self.connectionSecret.namespace` gets a fatal `ConnectionNoNamespace` result.
+
+On Crossplane v1, `self.connectionSecret` is the XR's `spec.writeConnectionSecretToRef`. Changing it raises `NotImplementedError`.
+
+## Credentials
+
+`self.credentials` holds the credentials of the pipeline step by name. Each credential holds its data by key:
+
+```python
+password = self.credentials.registry.password
+```
+
+Both support `len`, `in`, and iteration over `(name, value)` pairs.
+
+## Capabilities
+
+`self.capabilities` is falsy when the Crossplane version does not report capabilities. Each field is then `None`.
+
+| Field | Crossplane can |
+| --- | --- |
+| `capabilities.requireds` | Fetch required resources. |
+| `capabilities.credentials` | Pass credentials from Secrets. |
+| `capabilities.conditions` | Apply conditions to the XR. |
+| `capabilities.schemas` | Return OpenAPI schemas. |

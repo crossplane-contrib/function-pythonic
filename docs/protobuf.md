@@ -1,131 +1,109 @@
-# protobuf.py Reference
+# Values and messages
 
-This module provides Python wrappers around protobuf messages so Crossplane function
-code can read and write deeply nested fields with concise, Pythonic syntax.
+Every Kubernetes field that you read or write is a wrapper from the `crossplane.pythonic.protobuf` module. Attributes and keys are the same, so these lines read one field:
 
-## Purpose
+```python
+region = self.spec.network.region
+region = self.spec["network"]["region"]
+```
 
-- Traverse protobuf messages with attribute or key access.
-- Write nested fields without manually creating intermediate nodes.
-- Represent missing values as `Unknown` placeholders instead of raising errors.
-- Track value dependencies and unknown paths for composition orchestration.
-- Render structures as YAML, JSON, compact JSON, or protobuf text.
+Use keys for names that are not Python identifiers, such as `metadata.annotations["example.org/team"]`.
 
-## Top-Level Helpers
+A missing field reads as an unknown instead of raising an error. Writing a field creates its parents:
 
-- `Map(**kwargs) -> Value`
-- `List(*args) -> Value`
-- `Unknown() -> Value`
-- `Yaml(string, readOnly=None) -> Value`
-- `YamlAll(string, readOnly=None) -> Value`
-- `Json(string, readOnly=None) -> Value`
-- `B64Encode(string) -> str`
-- `B64Decode(string) -> str`
+```python
+from crossplane.pythonic import List, Map, append
 
-Notes:
-- `Yaml`, `YamlAll`, `Json`, `B64Encode`, and `B64Decode` accept `FieldMessage` and
-  `Value` inputs and convert them via `str(...)`.
-- `append` is defined as `sys.maxsize` and is used as a sentinel index for appending
-  list/repeated values.
+vpc.spec.forProvider.tags.team = "network"  # creates forProvider and tags
+del vpc.spec.forProvider.tags.team  # removes the key
+vpc.spec.forProvider.tags = Map(team="network")  # replaces all tags
+vpc.spec.forProvider(region="us-east-1")  # clears forProvider, then sets region
 
-## Wrapper Types
+pod.spec.containers[0].name = "app"  # creates the list and its first item
+pod.spec.containers[append].name = "sidecar"  # adds an item
+pod.spec.containers[0].args = List("--verbose")
+```
 
-## `Message`
+## Top-level helpers
 
-Wraps a protobuf message descriptor + instance.
+Import these from `crossplane.pythonic`. An inline script has them without an import.
 
-Core behavior:
-- Field access: `obj.field` and `obj['field']`.
-- Missing branch reads return wrappers containing unknown values.
-- Writes auto-create parents as needed.
-- `obj()` clears the message and optionally sets fields via kwargs.
-- Iteration yields `(field_name, wrapped_value)` over descriptor fields.
-- Supports `bool`, `len`, `contains`, `iter`, `hash`, `==`, `str`, `format`.
+| Helper | Returns |
+| --- | --- |
+| `Map(**kwargs)` | A new map. |
+| `List(*args)` | A new list. |
+| `Unknown()` | A new unknown value. |
+| `Yaml(string)` | The value of one YAML document. |
+| `YamlAll(string)` | A list of the values of all YAML documents. |
+| `Json(string)` | The value of a JSON document. |
+| `B64Encode(string)` | The string, encoded as base64. |
+| `B64Decode(string)` | The string, decoded from base64. |
+| `append` | An index that adds an item to the end of a list. |
 
-Formatting:
-- `format(obj, 'yaml')` (default), `format(obj, 'json')`, `format(obj, 'jsonc')`,
-  `format(obj, 'protobuf')`.
+`Yaml`, `YamlAll`, `Json`, `B64Encode`, and `B64Decode` also accept a wrapper. Given an unknown, they return it unchanged, so a resource that uses the result still waits for it:
 
-## `MapMessage`
+```python
+secret.data.password = B64Encode(database.status.atProvider.password)
+```
 
-Wraps protobuf map fields.
+## Wrapper types
 
-Core behavior:
-- Access with `obj[key]` / `obj.key` (string keys).
-- `obj()` clears map and can repopulate via kwargs.
-- Unknown assignments remove entries.
-- Iteration yields sorted `(key, wrapped_value)`.
+| Wrapper | Wraps | For example |
+| --- | --- | --- |
+| `Value` | A Kubernetes object or field, stored as a protobuf `Struct`, `ListValue`, or `Value` | `self.spec`, `resource.status` |
+| `Message` | A protobuf message of the function protocol | `self.request`, `self.response` |
+| `MapMessage` | A protobuf map field | `resource.connection` |
+| `RepeatedMessage` | A repeated protobuf field | `self.response.results` |
+| `FieldMessage` | A scalar protobuf field | `condition.reason` |
 
-## `RepeatedMessage`
+All wrappers support `bool`, `len`, `in`, iteration, `hash`, `==`, `str`, and `format`.
 
-Wraps repeated protobuf fields.
+### `Value`
 
-Core behavior:
-- Index access with `obj[ix]` (supports negative indices).
-- Append by index sentinel: `obj[append]`.
-- `obj()` clears list and repopulates from args.
-- `append(message)` appends and returns wrapped element.
-- Iteration yields wrapped values in index order.
+- Attributes and keys read and write map entries.
+- List indexes can be negative, and `obj[append]` adds an item. A negative index before the start of the list, such as `obj[-4]` on three items, reads as an unknown, the same as any other missing value. Assigning there, directly or through that unknown (`obj[-4].a = 1`), raises `IndexError`. Deleting there does nothing.
+- `obj()` clears the value and sets it from the arguments: keyword arguments make a map, and positional arguments make a list.
+- Iteration over a map yields `(key, value)` pairs. Iteration over a list yields the items.
 
-## `FieldMessage`
+### `Message`
 
-Wraps scalar protobuf fields.
+- Attributes and keys read and write the fields of the message.
+- `obj()` clears the message and sets the fields given as keyword arguments.
+- Iteration yields `(field_name, value)` pairs.
 
-Core behavior:
-- Unknown scalar values remain non-throwing placeholders.
-- Supports conversions: `bytes`, `str`, `int`, `float`, `format`.
-- Unknown converts to `None` for string/bytes and to `None` for int/float conversion
-  calls from this wrapper (caller should guard with truthiness where appropriate).
+### `MapMessage`
 
-## `Value`
+- Attributes and keys read and write entries. Keys are strings.
+- Assigning an unknown removes the entry.
+- `obj()` clears the map and sets the entries given as keyword arguments.
+- Iteration yields `(key, value)` pairs, sorted by key.
 
-Wraps protobuf `struct_pb2.Value`, `Struct`, and `ListValue`.
+### `RepeatedMessage`
 
-Supported kinds:
-- `struct_value`, `Struct`
-- `list_value`, `ListValue`
-- `string_value`
-- `number_value`
-- `bool_value`
-- `null_value`
-- `Unknown`
+- Indexes can be negative, and `obj[append]` adds an item.
+- `obj.append(message)` adds an item and returns its wrapper.
+- `obj()` clears the list and adds the arguments.
+- Iteration yields the items in order.
 
-Core behavior:
-- Dynamic map/list access and mutation with unknown-safe traversal.
-- Attribute access maps to key access.
-- List indexes may be negative, and `obj[append]` appends. A negative index
-  before the start of the list, such as `obj[-4]` on three items, reads as an
-  unknown, the same as any other missing value. Assigning there, directly or
-  through that unknown (`obj[-4].a = 1`), raises `IndexError`, and deleting
-  there does nothing.
-- `obj()` resets to empty and repopulates from args/kwargs.
-- Tracks:
-  - `_getUnknowns`: map from destination path to unknown source path.
-  - `_getDependencies`: map from destination path to dependency source path.
-- Unknown management:
-  - `_patchUnknowns(patches)` applies observed values into previously unknown slots.
-  - `_renderUnknowns(trimFullName)` materializes unknowns as
-    `UNKNOWN:<trimmed-path>` strings and records dependencies.
+### `FieldMessage`
 
-Kind helpers:
-- `_kind`, `_isUnknown`, `_isMap`, `_isList`, `_raw`.
+- An unknown scalar does not raise. It converts as shown in [Truthiness and conversions](#truthiness-and-conversions).
+- Supports `bytes`, `str`, `int`, `float`, and `format`.
 
-## Read-Only Mode
+## Read-only wrappers
 
-Most wrappers accept or propagate `readOnly`. Mutating methods (`__setitem__`,
-`__delitem__`, `__call__`, append/create helpers) raise `ValueError` when read-only.
+The request and everything read from it are read only, including `self.observed`, `self.spec`, `resource.status`, and `resource.conditions`. Assigning, deleting, or calling one of them to clear it raises `ValueError`.
 
-## Unknown Semantics
+## Unknown values
 
-- Reading missing paths yields `Unknown` wrappers instead of errors.
-- Unknown evaluates falsey in boolean contexts.
-- Unknown values can be assigned into structures and tracked as dependencies.
-- YAML/JSON rendering uses `<<UNKNOWN>>` markers for unknown values unless patched.
+- Reading a missing field returns an unknown instead of raising an error.
+- An unknown is falsy.
+- You can assign an unknown to a field. function-pythonic records where it came from, which is how it finds dependencies.
+- YAML and JSON output shows an unknown as `<<UNKNOWN>>`.
 
-## Truthiness and Conversions
+## Truthiness and conversions
 
-Truthiness of a wrapper means "the value is present", not "the value is true".
-Only unknown values are falsey; a stored `false`, `0` or `""` is truthy:
+Truthiness of a wrapper means "the value is present", not "the value is true". Only unknown values are falsy. A stored `false`, `0`, or `""` is truthy:
 
 | Wrapper holds | `bool()` | `int()` | `float()` | `str()` | `bytes()` |
 | --- | --- | --- | --- | --- | --- |
@@ -137,55 +115,39 @@ Only unknown values are falsey; a stored `false`, `0` or `""` is truthy:
 An unknown `Value` and an unknown protobuf field convert the same way.
 
 Converting a wrapper to a Python value has two hazards:
-- Python semantics differ from the value's: `bool()` of a stored `false` is `True`.
-- An unknown converts to a plain value (`0`, `0.0`, `'<<UNKNOWN>>'`), which erases it.
-  Assigning the result into a resource is no longer tracked as a dependency, so the
-  resource is not withheld until its input exists, `unknownsFatal` does not apply,
-  and no Usage is generated. f-strings convert the same way. A `Value` does not
-  support arithmetic, so computing with one requires converting it first.
+
+- Python semantics differ from the value's. `bool()` of a stored `false` is `True`.
+- An unknown converts to a plain value (`0`, `0.0`, `'<<UNKNOWN>>'`), which erases it. Assigning the result into a resource is no longer tracked as a dependency. The resource is not withheld until its input exists, `unknownsFatal` does not apply, and no Usage is generated. f-strings convert the same way. A `Value` does not support arithmetic, so computing with one requires converting it first.
 
 Therefore:
-- Assign wrappers directly; do not convert them before writing them into a resource.
-- Test boolean flags with `== True` / `== False`, not truthiness:
-  `if self.spec.enabled == True:`.
-- Use truthiness to ask whether a value is present (known), for example before a
-  computation that must convert it: `if self.spec.count: ... int(self.spec.count)`.
 
-## Formatting and Serialization
+- Assign wrappers directly. Do not convert them before you write them into a resource.
+- Test boolean flags with `== True` or `== False`, not with truthiness: `if self.spec.enabled == True:`.
+- Use truthiness to ask whether a value is present (known), for example before a computation that must convert it: `if self.spec.count: ... int(self.spec.count)`. [How it works](how-it-works.md#keep-unknowns-intact) shows how to keep the dependency when you compute.
 
-`_formatObject` supports:
-- `yaml` (default)
-- `json` (pretty)
-- `jsonc` (compact)
-- `protobuf` (protobuf text format when wrapping protobuf-backed objects)
+## Formatting
 
-Custom encoders:
-- `_JSONEncoder` serializes wrappers and `datetime` values.
-- `_Dumper` preserves multiline string style and serializes wrapper types cleanly.
+`str` returns YAML for a map or a list, and the plain value for a scalar. `format` takes one of these specs:
 
-## Typical Usage
+| Spec | Output |
+| --- | --- |
+| `yaml` | YAML. This is the default. |
+| `json` | Indented JSON. |
+| `jsonc` | Compact JSON. |
+| `protobuf` | Protobuf text format. |
 
 ```python
-from crossplane.pythonic.protobuf import Map, append
-
-# read
-region = request.observed.composite.resource.spec.region
-
-# write with implicit creation of intermediate nodes
-response.desired.resources.vpc.resource.spec.forProvider.region = "us-east-1"
-
-# map/list handling
-response = Map()
-response.context.example.name = "demo"
-response.context.example.enabled = True
-response.context.items[0] = "a"
-response.context.items[1] = "b"
-response.context.items[append] = "c"
+policy = format(Map(Version="2012-10-17"), "json")
 ```
 
-## Implementation Notes
+## Implementation notes
 
-- Wrapper caches are used to preserve object identity for repeated accesses.
-- Paths are tracked with `_fullName(...)` helpers to produce stable dependency keys.
-- Bytes assignment to scalar protobuf fields is normalized from UTF-8 strings where
-  applicable.
+These names are private. They can change in any release.
+
+- `Value._getUnknowns` maps each destination path to the path of its unknown source. `Value._getDependencies` maps each destination path to the source path of its dependency.
+- `Value._patchUnknowns(patches)` replaces unknowns with observed values. `Value._renderUnknowns(trimFullName)` writes each unknown as an `UNKNOWN:<source-path>` string, for `--render-unknowns`.
+- `_kind`, `_isUnknown`, `_isMap`, `_isList`, and `_raw` describe the kind of a `Value`.
+- `_formatObject` implements `format`. `_JSONEncoder` serializes wrappers and `datetime` values. `_Dumper` keeps the style of multiline strings in YAML.
+- Wrappers are cached, so reading the same field twice returns the same object.
+- `_fullName` builds the paths that identify dependencies.
+- A string assigned to a bytes field is encoded as UTF-8.

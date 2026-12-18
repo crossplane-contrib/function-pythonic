@@ -1,0 +1,66 @@
+usage: Crossplane Function Pythonic grpc [-h] [--debug]
+                                         [--log-name-width WIDTH]
+                                         [--logger-level LOGGER=LEVEL]
+                                         [--python-path DIRECTORY]
+                                         [--render-unknowns]
+                                         [--allow-oversize-protos]
+                                         [--crossplane-v1]
+                                         [--usages-replay-deletion | --no-usages-replay-deletion]
+                                         [--address ADDRESS]
+                                         [--tls-certs-dir DIRECTORY]
+                                         [--insecure] [--packages]
+                                         [--packages-configmaps]
+                                         [--packages-secrets]
+                                         [--packages-namespace NAMESPACE]
+                                         [--packages-environmentconfigs]
+                                         [--packages-compositions]
+                                         [--packages-dir DIRECTORY]
+                                         [--pip-install INSTALL]
+
+options:
+  -h, --help            show this help message and exit
+  --debug, -d           Emit debug logs.
+  --log-name-width WIDTH
+                        Width of the logger name in the log output, default
+                        40.
+  --logger-level LOGGER=LEVEL
+                        Logger level, for example: botocore.hooks=INFO
+  --python-path DIRECTORY
+                        Filing system directories to add to the python path.
+  --render-unknowns, -u
+                        Render resources with unknowns, useful during local
+                        development.
+  --allow-oversize-protos
+                        Allow oversized protobuf messages
+  --crossplane-v1       Enable Crossplane V1 compatibility mode
+  --usages-replay-deletion, --no-usages-replay-deletion
+                        Default replayDeletion value for generated Usages
+                        (default: True)
+  --address ADDRESS     Address to listen on for gRPC connections, default:
+                        0.0.0.0:9443
+  --tls-certs-dir DIRECTORY
+                        Serve using TLS certificates.
+  --insecure            Run without mTLS credentials, --tls-certs-dir will be
+                        ignored.
+  --packages            Discover python packages from function-pythonic
+                        ConfigMaps, deprecated use --packages-configmaps
+  --packages-configmaps
+                        Discover python packages from function-pythonic
+                        ConfigMaps.
+  --packages-secrets    Also Discover python packages from function-pythonic
+                        Secrets.
+  --packages-namespace NAMESPACE
+                        Namespaces to discover function-pythonic ConfigMaps
+                        and Secrets in, default is cluster wide.
+  --packages-environmentconfigs
+                        Also Discover python packages from function-pythonic
+                        EnvironmentConfigs.
+  --packages-compositions
+                        Also Discover python packages from function-pythonic
+                        Compositions.
+  --packages-dir DIRECTORY
+                        Directory to store discovered function-pythonic
+                        ConfigMaps to, defaults "<cwd>/pythonic-packages"
+  --pip-install INSTALL
+                        Pip install command to install additional Python
+                        packages.

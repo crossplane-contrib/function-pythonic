@@ -1,0 +1,80 @@
+usage: Crossplane Function Pythonic render [-h] [--debug]
+                                           [--log-name-width WIDTH]
+                                           [--logger-level LOGGER=LEVEL]
+                                           [--python-path DIRECTORY]
+                                           [--render-unknowns]
+                                           [--allow-oversize-protos]
+                                           [--crossplane-v1]
+                                           [--usages-replay-deletion | --no-usages-replay-deletion]
+                                           [--kube-context CONTEXT]
+                                           [--context-files KEY=PATH]
+                                           [--context-values KEY=VALUE]
+                                           [--observed-resources PATH]
+                                           [--required-resources PATH]
+                                           [--required-schemas PATH]
+                                           [--include-full-xr]
+                                           [--include-connection-xr]
+                                           [--include-function-results]
+                                           [--include-context]
+                                           COMPOSITE [COMPOSITION]
+
+positional arguments:
+  COMPOSITE             A YAML file containing the Composite resource to
+                        render, or kind:apiVersion:namespace:name of cluster
+                        Composite.
+  COMPOSITION           A YAML file containing the Composition resource, or
+                        the complete path of a function-pythonic BaseComposite
+                        subclass.
+
+options:
+  -h, --help            show this help message and exit
+  --debug, -d           Emit debug logs.
+  --log-name-width WIDTH
+                        Width of the logger name in the log output, default
+                        40.
+  --logger-level LOGGER=LEVEL
+                        Logger level, for example: botocore.hooks=INFO
+  --python-path DIRECTORY
+                        Filing system directories to add to the python path.
+  --render-unknowns, -u
+                        Render resources with unknowns, useful during local
+                        development.
+  --allow-oversize-protos
+                        Allow oversized protobuf messages
+  --crossplane-v1       Enable Crossplane V1 compatibility mode
+  --usages-replay-deletion, --no-usages-replay-deletion
+                        Default replayDeletion value for generated Usages
+                        (default: True)
+  --kube-context, -k CONTEXT
+                        The kubectl context to use to obtain external
+                        resources from, such as required resources,
+                        connections, etc.
+  --context-files KEY=PATH
+                        Context key-value pairs to pass to the Function
+                        pipeline. Values must be files containing YAML/JSON.
+  --context-values KEY=VALUE
+                        Context key-value pairs to pass to the Function
+                        pipeline. Values must be YAML/JSON. Keys take
+                        precedence over --context-files.
+  --observed-resources, -o PATH
+                        A YAML file or directory of YAML files specifying the
+                        observed state of composed resources.
+  --required-resources, -e PATH
+                        A YAML file or directory of YAML files specifying
+                        required resources to pass to the Function pipeline.
+  --required-schemas, -s PATH
+                        A JSON file or directory of JSON files specifying
+                        required schemas to pass to the Function pipeline.
+  --include-full-xr, -x
+                        Include a direct copy of the input XR's spedc and
+                        metadata fields in the rendered output.
+  --include-connection-xr
+                        Include the Composite connection values in the
+                        rendered output as a resource of kind: Connection.
+  --include-function-results, -r
+                        Include informational and warning messages from
+                        Functions in the rendered output as resources of kind:
+                        Result.
+  --include-context, -c
+                        Include the context in the rendered output as a
+                        resource of kind: Context.

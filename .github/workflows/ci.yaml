@@ -90,6 +90,26 @@ jobs:
       - name: Run Unit Tests
         run: uv run poe test-ci
 
+  build-docs:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+      # Renovate updates the version in the docs only after a release, so a
+      # release sets it to the version being released.
+      - name: Set Docs Package Version
+        if: ${{ inputs.version != '' }}
+        run: sed -E "s|(xpkg\.crossplane\.io/crossplane-contrib/function-pythonic:)v[0-9.]+|\1${XPKG_VERSION}|" -i docs/*.md
+      - name: Build Site
+        run: uv run --locked --group docs poe docs-build
+      - name: Upload Site
+        if: ${{ inputs.version != '' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
   build-pypi:
     runs-on: ubuntu-26.04
     steps:
@@ -305,3 +325,23 @@ jobs:
         env:
           UV_PUBLISH_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
         run: uv publish
+
+  deploy-docs:
+    # Don't deploy unless we were run with an explicit version.
+    if: ${{ inputs.version != '' }}
+    needs:
+      - build-docs
+      - publish-pypi # Only deploy the docs of a published release
+    runs-on: ubuntu-26.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,7 @@
+apiVersion: example.crossplane.io/v1
+kind: Hello
+metadata:
+  namespace: default
+  name: world
+spec:
+  who: World

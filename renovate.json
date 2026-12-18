@@ -2,5 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Keep the install instructions on the latest release",
+      "managerFilePatterns": ["/^README\\.md$/", "/^docs/install\\.md$/"],
+      "matchStrings": [
+        "xpkg\\.crossplane\\.io/(?<depName>crossplane-contrib/function-pythonic):(?<currentValue>v[0-9.]+)"
+      ],
+      "datasourceTemplate": "github-releases"
+    }
   ]
 }
