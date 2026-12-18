@@ -16,7 +16,7 @@ Managed with `uv`; tasks are defined with poethepoet in `pyproject.toml`.
 
 ## Documentation site
 
-`docs/` is the only source of user documentation; `README.md` is a short introduction that links to it. `zensical.toml` holds the navigation, and `.github/workflows/docs.yaml` publishes `main` to GitHub Pages. Embed code and output from `examples/` and `tests/examples-cli/` with `--8<--` instead of copying it, so the tests check what the site shows. `tests/test_docs.py` checks the remaining code blocks and the embedded command line help.
+`docs/` is the only source of user documentation; `README.md` is a short introduction that links to it. `zensical.toml` holds the navigation. `.github/workflows/ci.yaml` builds the site on every run and deploys it to GitHub Pages only on a release, when it runs with a `version`. Embed code and output from `examples/` and `tests/examples-cli/` with `--8<--` instead of copying it, so the tests check what the site shows. `tests/test_docs.py` checks the remaining code blocks and the embedded command line help.
 
 ## Test layout
 
