@@ -10,7 +10,7 @@ kind: Function
 metadata:
   name: function-pythonic
 spec:
-  package: xpkg.crossplane.io/crossplane-contrib/function-pythonic:v0.7.1
+  package: xpkg.crossplane.io/crossplane-contrib/function-pythonic:LOCAL
 ```
 
 ```shell
@@ -49,7 +49,7 @@ kind: Function
 metadata:
   name: function-pythonic
 spec:
-  package: xpkg.crossplane.io/crossplane-contrib/function-pythonic:v0.7.1
+  package: xpkg.crossplane.io/crossplane-contrib/function-pythonic:LOCAL
   runtimeConfigRef:
     name: function-pythonic
 ```

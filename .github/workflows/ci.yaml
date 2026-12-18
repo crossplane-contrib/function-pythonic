@@ -97,11 +97,9 @@ jobs:
         uses: actions/checkout@v7
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.2
-      # Renovate updates the version in the docs only after a release, so a
-      # release sets it to the version being released.
       - name: Set Docs Package Version
         if: ${{ inputs.version != '' }}
-        run: sed -E "s|(xpkg\.crossplane\.io/crossplane-contrib/function-pythonic:)v[0-9.]+|\1${XPKG_VERSION}|" -i docs/*.md
+        run: sed -i "s/function-pythonic:LOCAL/function-pythonic:${XPKG_VERSION}/g" docs/*.md
       - name: Build Site
         run: uv run --locked --group docs poe docs-build
       - name: Upload Site
@@ -126,6 +124,10 @@ jobs:
         run: echo "PYPI_VERSION=v0.0.0+$(date -d@$(git show -s --format=%ct) +%Y%m%d%H%M%S)-$(git rev-parse --short=12 HEAD)" >> $GITHUB_ENV
       - name: Set PyPI Project Version
         run: sed -E "s|^(version += +).*|\1\"${PYPI_VERSION:1}\"|" -i pyproject.toml
+      # README.md is the PyPI project description.
+      - name: Set README Package Version
+        if: ${{ inputs.version != '' }}
+        run: sed -i "s/function-pythonic:LOCAL/function-pythonic:${XPKG_VERSION}/g" README.md
       - name: Build Sdist and Wheel
         run: uv build
       - name: Upload Sdist and Wheel to GitHub
