@@ -15,6 +15,7 @@ on:
 env:
   # Common versions
   DOCKER_BUILDX_VERSION: "v0.26.1"
+  UP_VERSION: "v0.56.0"
 
   # These environment variables are important to the Crossplane CLI install.sh
   # script. They determine what version it installs.
@@ -301,6 +302,15 @@ jobs:
 
       - name: Push Multi-Platform Package to GHCR
         run: "bin/crossplane --verbose xpkg push --package-files $(echo *.xpkg|tr ' ' ,) ${{ env.CROSSPLANE_REGORG }}:${{ env.XPKG_VERSION }}"
+
+      - name: Append README to Upbound Package
+        if: env.XPKG_ACCESS_ID != '' && inputs.version != ''
+        run: |
+          mkdir -p extensions/readme
+          sed "s/function-pythonic:LOCAL/function-pythonic:${XPKG_VERSION}/g" README.md > extensions/readme/readme.md
+          curl -fsSLo bin/up "https://cli.upbound.io/stable/${UP_VERSION}/bin/linux_amd64/up"
+          chmod +x bin/up
+          bin/up alpha xpkg append --extensions-root=extensions "${XPKG}:${XPKG_VERSION}"
 
   publish-pypi:
     # Don't publish unless we were run with an explicit version.
