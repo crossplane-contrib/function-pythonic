@@ -14,6 +14,10 @@ Managed with `uv`; tasks are defined with poethepoet in `pyproject.toml`.
 
 - `uv run --group docs poe docs-build` — build the documentation site into `site/`; fails on broken links. `docs-serve` previews it.
 
+## Commits
+
+Sign off every commit with `git commit -s`. To sign off a commit you already made, run `git commit --amend -s --no-edit`. The DCO check fails a pull request when a commit has no `Signed-off-by` line with the name and email of its author or committer.
+
 ## Documentation site
 
 `docs/` is the only source of user documentation; `README.md` is a short introduction that links to it. `zensical.toml` holds the navigation. `.github/workflows/ci.yaml` builds the site on every run and deploys it to GitHub Pages only on a release, when it runs with a `version`. In `docs/` and `README.md`, the function package is `xpkg.crossplane.io/crossplane-contrib/function-pythonic:LOCAL`, and a release replaces `LOCAL` with the version it releases. Embed code and output from `examples/` and `tests/examples-cli/` with `--8<--` instead of copying it, so the tests check what the site shows. `tests/test_docs.py` checks the remaining code blocks and the embedded command line help.
