@@ -67,8 +67,3 @@ function-pythonic render xr.yaml composition.yaml
 - [Share Python code](https://crossplane-contrib.github.io/function-pythonic/python-packages/) from ConfigMaps and other resources
 - [Composite API](https://crossplane-contrib.github.io/function-pythonic/composite/)
 - [Examples](https://github.com/crossplane-contrib/function-pythonic/tree/main/examples), including all of the function-go-templating examples
-
-## Work on the documentation
-
-The site is built from `docs/` with [Zensical](https://zensical.org). To preview it, run
-`uv run --group docs poe docs-serve`.
