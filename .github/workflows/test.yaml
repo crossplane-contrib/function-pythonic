@@ -1,0 +1,8 @@
+name: Test
+jobs:
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Test
+        run: |
+          set
