@@ -73,6 +73,15 @@ cron-job-is-active:
         - name: job-1
   ready: true
 
+cron-job-empty-active-never-succeeded:
+  resource:
+    apiVersion: batch/v1
+    kind: CronJob
+    status:
+      lastScheduleTime: "2024-01-01T10:00:00Z"
+      active: []
+  ready: null
+
 cron-job-last-execution-failed:
   resource:
     apiVersion: batch/v1
@@ -705,6 +714,17 @@ statefulset-no-status:
     kind: StatefulSet
     spec:
       replicas: 3
+  ready: null
+
+statefulset-no-revisions:
+  resource:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    spec:
+      replicas: 1
+    status:
+      readyReplicas: 1
+      currentReplicas: 1
   ready: null
 
 statefulset-default-replicas-1:

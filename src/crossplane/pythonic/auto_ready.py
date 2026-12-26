@@ -67,7 +67,7 @@ class CronJob(Check):
             return resource.observed.metadata.name
         if not resource.status.lastScheduleTime:
             return resource.status.lastScheduleTime
-        if resource.status.active:
+        if len(resource.status.active):
             return resource.observed.metadata.name
         if not resource.status.lastSuccessfulTime:
             return resource.status.lastSuccessfulTime
@@ -246,6 +246,10 @@ class StatefulSet(Check):
                 return value
             if replicas != value:
                 return resource.status[f"{field}NotReplicas"]
+        for field in ("currentRevision", "updateRevision"):
+            value = resource.status[field]
+            if not value:
+                return value
         if resource.status.currentRevision != resource.status.updateRevision:
             return resource.status.currentRevisionNotUpdateRevision
         return resource.observed.metadata.name
