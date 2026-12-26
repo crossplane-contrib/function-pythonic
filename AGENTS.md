@@ -48,6 +48,21 @@ Key modules:
 
 `--crossplane-v1` switches behaviors for Crossplane v1 (e.g. connection details handling); tests opt in via `v1: true` in fn_case YAML.
 
+## Upstream auto-ready parity
+
+`auto_ready.py` mirrors the checks in [function-auto-ready](https://github.com/crossplane-contrib/function-auto-ready). When you change `auto_ready.py`, or are asked to check it against upstream, compare it with the current upstream `main`:
+
+1. Clone upstream outside this repository. `init()` in `healthchecks/registry.go` lists the kinds it registers; each needs a `Check` subclass with the same `apiVersion` and kind.
+2. Compare each kind's logic with its `healthchecks/<kind>.go`, including missing fields, empty lists and zero values. A wrapper's truthiness means *present*, so test a list with `len()`.
+3. Add a case to `tests/test_auto_ready.yaml` for each difference you fix.
+
+Known differences, which are not bugs to fix unless asked:
+
+- The RBAC kinds (`Role`, `RoleBinding`, `ClusterRole`, `ClusterRoleBinding`) are always ready here; upstream has no check for them.
+- When a kind's own check fails, upstream still marks the resource ready if it has a `Ready: True` condition; here the kind's check is final. This affects running Pods with `restartPolicy` `OnFailure` or `Never`.
+- For `HorizontalPodAutoscaler` and `Job`, a failure condition always wins here; upstream uses whichever deciding condition is listed first.
+- Upstream's alpha CEL health check customizations are not implemented; set `ready` on the resource instead.
+
 ## Packaging
 
 `package/crossplane.yaml` and `package/input-definition.yaml` define the xpkg; `Dockerfile` copies `dist/*.whl` (so run `uv build` first) and installs it with the `packages` and `pip-install` extras; the entrypoint is `function-pythonic grpc` on port 9443. CI rewrites the `pyproject.toml` version at build time — leave it at `0.0.0`.
