@@ -694,7 +694,7 @@ class RequiredResources:
         return resource
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return bool(self._resources.items)
 
     def __len__(self) -> int:
         return len(self._resources.items)
@@ -844,7 +844,7 @@ class Schema:
         return self._schema[key]
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return bool(self._schema)
 
     def __len__(self) -> int:
         return len(self._schema)
