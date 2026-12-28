@@ -6,6 +6,7 @@ local/
 __pycache__/
 .coverage
 dist/
+extensions/readme/
 reports/
 .pytest-kind/
 site/

@@ -52,7 +52,7 @@ spec:
   package: xpkg.crossplane.io/crossplane-contrib/function-pythonic:LOCAL
 ```
 
-To render compositions on your own machine, with Python 3.15:
+To render compositions on your own machine, with Python:
 
 ```shell
 pip install crossplane-function-pythonic
