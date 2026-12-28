@@ -1,0 +1,36 @@
+# Crossplane seeds the first call with the required resources of the previous
+# reconcile. A required resource that matched nothing is supplied empty, and
+# the compose run must still complete.
+request:
+  required_resources:
+    others: {}
+  input:
+    step: pytest
+    composite: |
+      class RequiredsComposite(BaseComposite):
+        def compose(self):
+          others = self.requireds.others('ConfigMap', 'v1')
+          cm = self.resources.cm('ConfigMap', 'v1')
+          cm.data.others = len(others)
+
+response:
+  context:
+    _pythonic:
+      pytest:
+        requireds:
+          others:
+            apiVersion: v1
+            kind: ConfigMap
+  requirements:
+    resources:
+      others:
+        api_version: v1
+        kind: ConfigMap
+  desired:
+    resources:
+      cm:
+        resource:
+          apiVersion: v1
+          kind: ConfigMap
+          data:
+            others: 0
