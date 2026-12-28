@@ -1,0 +1,35 @@
+# Crossplane supplies a bootstrap schema for a kind it cannot find as empty,
+# and the compose run must still complete.
+request:
+  required_schemas:
+    missing: {}
+  input:
+    step: pytest
+    composite: |
+      class SchemasComposite(BaseComposite):
+        def compose(self):
+          missing = self.schemas.missing('Missing', 'example.org/v1')
+          cm = self.resources.cm('ConfigMap', 'v1')
+          cm.data.missing = len(missing)
+
+response:
+  context:
+    _pythonic:
+      pytest:
+        schemas:
+          missing:
+            apiVersion: example.org/v1
+            kind: Missing
+  requirements:
+    schemas:
+      missing:
+        api_version: example.org/v1
+        kind: Missing
+  desired:
+    resources:
+      cm:
+        resource:
+          apiVersion: v1
+          kind: ConfigMap
+          data:
+            missing: 0

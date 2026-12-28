@@ -985,8 +985,183 @@ def test_connection_v2_no_secret():
     assert len(xr.resources) == 0
 
 
+# The API classes that hold a wrapper return its truthiness, which means present (see
+# "Truthiness and conversions" in docs/protobuf.md). get_requireds and get_schemas rely
+# on it to tell a requirement Crossplane supplied empty from one it has not supplied.
+
+
+def _add_resource(xr):
+    xr.resources.cm("ConfigMap", "v1")
+
+
+def _add_connection(xr):
+    xr.connection.key = "value"
+
+
+def _add_condition(xr):
+    xr.conditions.Synced.status = True
+
+
+def _add_result(xr):
+    xr.results.info()
+
+
+CONFIGMAP = {"apiVersion": "v1", "kind": "ConfigMap"}
+READY = {"status": {"conditions": [{"type": "Ready", "status": "True"}]}}
+
+
 @pytest.mark.parametrize(
-    "collection", ["resources", "credentials", "conditions", "connection"]
+    ("request_", "crossplane_v1", "build", "value", "expected"),
+    [
+        # RequiredResources: present in the request, even if empty.
+        pytest.param(
+            None, False, None, lambda xr: xr.requireds.o, False, id="requireds-absent"
+        ),
+        pytest.param(
+            {"required_resources": {"o": {}}},
+            False,
+            None,
+            lambda xr: xr.requireds.o,
+            True,
+            id="requireds-empty",
+        ),
+        pytest.param(
+            {"required_resources": {"o": {"items": [{"resource": CONFIGMAP}]}}},
+            False,
+            None,
+            lambda xr: xr.requireds.o,
+            True,
+            id="requireds-one",
+        ),
+        pytest.param(
+            None, True, None, lambda xr: xr.requireds.o, False, id="requireds-v1-absent"
+        ),
+        pytest.param(
+            {"extra_resources": {"o": {}}},
+            True,
+            None,
+            lambda xr: xr.requireds.o,
+            True,
+            id="requireds-v1-empty",
+        ),
+        # Schema: present in the request, even if empty.
+        pytest.param(
+            None, False, None, lambda xr: xr.schemas.s, False, id="schema-absent"
+        ),
+        pytest.param(
+            {"required_schemas": {"s": {}}},
+            False,
+            None,
+            lambda xr: xr.schemas.s,
+            True,
+            id="schema-empty",
+        ),
+        pytest.param(
+            {"required_schemas": {"s": {"openapi_v3": {"type": "object"}}}},
+            False,
+            None,
+            lambda xr: xr.schemas.s,
+            True,
+            id="schema-one",
+        ),
+        # Credential: present in the request, even with no data.
+        pytest.param(
+            None,
+            False,
+            None,
+            lambda xr: xr.credentials.c,
+            False,
+            id="credential-absent",
+        ),
+        pytest.param(
+            {"credentials": {"c": {"credential_data": {"data": {}}}}},
+            False,
+            None,
+            lambda xr: xr.credentials.c,
+            True,
+            id="credential-empty",
+        ),
+        pytest.param(
+            {"credentials": {"c": {"credential_data": {"data": {"k": "v"}}}}},
+            False,
+            None,
+            lambda xr: xr.credentials.c,
+            True,
+            id="credential-one",
+        ),
+        # Collections of fields that are always present are always truthy.
+        pytest.param(
+            None, False, None, lambda xr: xr.credentials, True, id="credentials-empty"
+        ),
+        pytest.param(
+            None, False, None, lambda xr: xr.resources, True, id="resources-empty"
+        ),
+        pytest.param(
+            None,
+            False,
+            _add_resource,
+            lambda xr: xr.resources,
+            True,
+            id="resources-one",
+        ),
+        pytest.param(
+            None, False, None, lambda xr: xr.connection, True, id="connection-empty"
+        ),
+        pytest.param(
+            None,
+            False,
+            _add_connection,
+            lambda xr: xr.connection,
+            True,
+            id="connection-one",
+        ),
+        pytest.param(
+            None, False, None, lambda xr: xr.conditions, True, id="conditions-empty"
+        ),
+        pytest.param(
+            None,
+            False,
+            _add_condition,
+            lambda xr: xr.conditions,
+            True,
+            id="conditions-one",
+        ),
+        # Conditions of a composed resource: its observed status.conditions is present.
+        pytest.param(
+            None,
+            False,
+            _add_resource,
+            lambda xr: xr.resources.cm.conditions,
+            False,
+            id="resource-conditions-not-observed",
+        ),
+        pytest.param(
+            {"observed": {"resources": {"cm": {"resource": CONFIGMAP}}}},
+            False,
+            _add_resource,
+            lambda xr: xr.resources.cm.conditions,
+            False,
+            id="resource-conditions-empty",
+        ),
+        pytest.param(
+            {"observed": {"resources": {"cm": {"resource": {**CONFIGMAP, **READY}}}}},
+            False,
+            _add_resource,
+            lambda xr: xr.resources.cm.conditions,
+            True,
+            id="resource-conditions-one",
+        ),
+        # Results: truthy once a result is added.
+        pytest.param(
+            None, False, None, lambda xr: xr.results, False, id="results-empty"
+        ),
+        pytest.param(
+            None, False, _add_result, lambda xr: xr.results, True, id="results-one"
+        ),
+    ],
 )
-def test_empty_collections_falsy(collection):
-    assert not getattr(composite(), collection)
+def test_truthiness_means_present(request_, crossplane_v1, build, value, expected):
+    xr = composite(request_, crossplane_v1)
+    if build:
+        build(xr)
+    assert bool(value(xr)) is expected
