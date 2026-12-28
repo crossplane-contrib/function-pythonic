@@ -62,11 +62,11 @@ class Connection:
 
 class TTL:
     def __get__(self, composite: BaseComposite, objtype=None) -> int | float:
-        if composite.response.meta.ttl.nanos == 0:
-            return int(composite.response.meta.ttl.seconds)
-        return float(composite.response.meta.ttl.seconds) + (
-            float(composite.response.meta.ttl.nanos) / 1000000000.0
-        )
+        if composite.response.meta.ttl.nanos:
+            return float(composite.response.meta.ttl.seconds) + (
+                float(composite.response.meta.ttl.nanos) / 1000000000.0
+            )
+        return int(composite.response.meta.ttl.seconds)
 
     def __set__(self, composite: BaseComposite, ttl: float) -> None:
         if isinstance(ttl, int):
@@ -235,7 +235,7 @@ class Credentials:
         return Credential(cast(protobuf.Message, self._request.credentials[key]))
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return bool(self._request.credentials)
 
     def __len__(self) -> int:
         return len(self._request.credentials)
@@ -259,7 +259,7 @@ class Credential:
         return str(self._credential.credential_data.data[key])
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return bool(self._credential.credential_data.data)
 
     def __len__(self) -> int:
         return len(self._credential.credential_data.data)
@@ -288,7 +288,7 @@ class Resources:
         return resource
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return bool(self._composite.response.desired.resources)
 
     def __len__(self) -> int:
         return len(self._composite.response.desired.resources)
@@ -884,9 +884,9 @@ class Conditions:
         return Condition(self, type)
 
     def __bool__(self) -> bool:
-        if self._response is not None and len(self._response.conditions):
+        if self._response is not None and self._response.conditions:
             return True
-        return bool(len(self))
+        return bool(self._observed.resource.status.conditions)
 
     def __len__(self) -> int:
         return len(self._types())
@@ -1096,7 +1096,7 @@ class Results:
         return result
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return len(self) > 0
 
     def __len__(self) -> int:
         return len(self._results)
@@ -1240,7 +1240,7 @@ class _Connection:
         )
 
     def __bool__(self) -> bool:
-        return bool(len(self))
+        return bool(self._composite.response.desired.composite.connection_details)
 
     def __len__(self) -> int:
         return len(self._composite.response.desired.composite.connection_details)

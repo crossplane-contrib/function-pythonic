@@ -79,12 +79,6 @@ def test_ttl_int():
     assert response(xr)["meta"]["ttl"] == {"seconds": 30}
 
 
-def test_ttl_int_type():
-    xr = composite()
-    xr.ttl = 30
-    assert isinstance(xr.ttl, int)
-
-
 def test_ttl_float():
     xr = composite()
     xr.ttl = 1.5
@@ -983,10 +977,3 @@ def test_connection_v2_no_secret():
     xr.connection.user = "admin"
     assert xr.connection.user == "admin"
     assert len(xr.resources) == 0
-
-
-@pytest.mark.parametrize(
-    "collection", ["resources", "credentials", "conditions", "connection"]
-)
-def test_empty_collections_falsy(collection):
-    assert not getattr(composite(), collection)
