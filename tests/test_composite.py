@@ -79,6 +79,12 @@ def test_ttl_int():
     assert response(xr)["meta"]["ttl"] == {"seconds": 30}
 
 
+def test_ttl_int_type():
+    xr = composite()
+    xr.ttl = 30
+    assert isinstance(xr.ttl, int)
+
+
 def test_ttl_float():
     xr = composite()
     xr.ttl = 1.5

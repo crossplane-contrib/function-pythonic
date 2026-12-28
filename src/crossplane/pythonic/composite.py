@@ -62,11 +62,11 @@ class Connection:
 
 class TTL:
     def __get__(self, composite: BaseComposite, objtype=None) -> int | float:
-        if composite.response.meta.ttl.nanos:
-            return float(composite.response.meta.ttl.seconds) + (
-                float(composite.response.meta.ttl.nanos) / 1000000000.0
-            )
-        return int(composite.response.meta.ttl.seconds)
+        if composite.response.meta.ttl.nanos == 0:
+            return int(composite.response.meta.ttl.seconds)
+        return float(composite.response.meta.ttl.seconds) + (
+            float(composite.response.meta.ttl.nanos) / 1000000000.0
+        )
 
     def __set__(self, composite: BaseComposite, ttl: float) -> None:
         if isinstance(ttl, int):
