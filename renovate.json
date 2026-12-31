@@ -1,6 +1,38 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
-  ]
+    "config:recommended",
+    "customManagers:githubActionsVersions"
+  ],
+  "ignorePaths": ["**/examples/**", "tests/fn_cases/**"],
+  "lockFileMaintenance": {
+    "enabled": true
+  },
+  "osvVulnerabilityAlerts": true,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update the default kind version of the end-to-end tests",
+      "managerFilePatterns": ["/^tests/e2e/harness\\.py$/"],
+      "matchStrings": ["\"KIND_VERSION\", \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "kubernetes-sigs/kind",
+      "datasourceTemplate": "github-releases"
+    },
+    {
+      "customType": "regex",
+      "description": "Update the default Crossplane chart version of the end-to-end tests",
+      "managerFilePatterns": ["/^tests/e2e/harness\\.py$/"],
+      "matchStrings": ["\"E2E_CROSSPLANE_VERSION\", \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "crossplane",
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://charts.crossplane.io/stable"
+    }
+  ],
+  "customDatasources": {
+    "upbound-up": {
+      "description": "The current stable release of the Upbound CLI, which has no GitHub releases",
+      "defaultRegistryUrlTemplate": "https://cli.upbound.io/stable/current/version",
+      "format": "plain"
+    }
+  }
 }
