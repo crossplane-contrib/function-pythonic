@@ -23,7 +23,7 @@ env:
   # script. They determine what version it installs.
   XP_CHANNEL: stable
   # renovate: datasource=github-releases depName=crossplane/cli
-  XP_VERSION: v2.2.0
+  XP_VERSION: v2.5.1
 
   # This CI job will automatically push new builds to xpkg.upbound.io if the
   # XPKG_ACCESS_ID and XPKG_TOKEN secrets are set in the GitHub respository (or
