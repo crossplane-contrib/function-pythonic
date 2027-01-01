@@ -15,7 +15,7 @@ on:
 env:
   # Common versions
   # renovate: datasource=github-releases depName=docker/buildx
-  DOCKER_BUILDX_VERSION: "v0.26.1"
+  DOCKER_BUILDX_VERSION: "v0.39.1"
   # renovate: datasource=custom.upbound-up depName=up
   UP_VERSION: "v0.56.0"
 
