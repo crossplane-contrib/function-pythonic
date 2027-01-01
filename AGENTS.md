@@ -65,4 +65,4 @@ Known differences, which are not bugs to fix unless asked:
 
 ## Packaging
 
-`package/crossplane.yaml` and `package/input-definition.yaml` define the xpkg; `Dockerfile` copies `dist/*.whl` (so run `uv build` first) and installs it with the `packages` and `pip-install` extras; the entrypoint is `function-pythonic grpc` on port 9443. CI rewrites the `pyproject.toml` version at build time — leave it at `0.0.0`.
+`package/crossplane.yaml` and `package/input-definition.yaml` define the xpkg; `Dockerfile` installs the dependencies, with the `packages` and `pip-install` extras, at the versions in `uv.lock`, then installs `dist/*.whl` without dependencies (so run `uv build` first); the entrypoint is `function-pythonic grpc` on port 9443. CI rewrites the `pyproject.toml` version at build time — leave it at `0.0.0`.
